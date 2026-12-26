@@ -20,7 +20,7 @@
     <button class="stat wait" id="attend" title="Bekleyen oturuma git" data-en-title="Go to the waiting session"><b id="n-wait">0</b><span data-en="waiting for you">seni bekliyor</span></button>
     <div class="stat"><b id="n-idle">0</b><span data-en="ready">hazır</span></div>
   </div>
-  <div class="right"><div class="segment layouts" role="group" aria-label="Görünüm" data-en-aria-label="View"><button data-layout="office" data-en="Office">Ofis</button><button data-layout="split" data-en="Side by side">Yan yana</button><button data-layout="terminal">Terminal</button></div><span id="demo" hidden>DEMO</span><span id="link"><i></i><em data-en="Connecting">Bağlanıyor</em></span><time id="clock"></time></div>
+  <div class="right"><div class="segment layouts" role="group" aria-label="Görünüm" data-en-aria-label="View"><button data-layout="office" data-en="Office">Ofis</button><button data-layout="split" data-en="Side by side">Yan yana</button><button data-layout="terminal">Terminal</button></div><span id="demo" hidden>DEMO</span><div id="limits" hidden></div><button type="button" id="b-sound" aria-pressed="true" aria-label="Sesli uyarılar" data-en-aria-label="Sound alerts" title="Sesli uyarılar" data-en-title="Sound alerts">🔔</button><span id="link"><i></i><em data-en="Connecting">Bağlanıyor</em></span><time id="clock"></time></div>
 </header>
 <aside id="team-panel">
   <section id="team"></section>
@@ -40,6 +40,9 @@
     </div>
   </div>
   <p id="term-error" role="alert" hidden></p>
+  <button type="button" id="b-mic" hidden aria-label="Sesle yaz" data-en-aria-label="Voice typing" title="Sesle yaz" data-en-title="Voice typing"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <button type="button" id="b-phone" hidden aria-label="Telefondan devam et" data-en-aria-label="Continue on your phone" title="Telefondan devam et" data-en-title="Continue on your phone"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg></button>
+  <button type="button" id="b-rewind" hidden aria-label="Geri al" data-en-aria-label="Rewind" title="Geri al" data-en-title="Rewind"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v5h5"/><path d="M4.5 10a8 8 0 1 1 .5 6"/></svg></button>
   <form id="search" role="search" hidden><input id="query" placeholder="Ekranda ara" data-en-placeholder="Search the screen" aria-label="Ekranda ara" data-en-aria-label="Search the screen" autocomplete="off"><button type="submit" data-en="Search up">Yukarı ara</button><button type="button" id="search-close" data-en="Close">Kapat</button></form>
   <div id="screens">
     <div id="empty"><div class="home"><img src="icon.svg" alt=""><h1 data-en="What are we working on today?">Bugün ne üzerinde çalışıyoruz?</h1><p data-en="Click a project and Claude Code opens here.">Bir projeye tıkla, Claude Code burada açılsın.</p><button class="primary" id="restore" hidden></button><div id="home-projects" class="cards"></div><button class="ghost" data-new data-en="New game or an earlier conversation">Yeni oyun ya da eski konuşma</button></div></div>
@@ -47,8 +50,30 @@
 </main>
 <dialog id="help" aria-labelledby="help-title">
   <h2 id="help-title" data-en="Shortcuts">Kısayollar</h2>
-  <dl><dt>Alt + 1 … 9</dt><dd data-en="Switch tab">Sekme değiştir</dd><dt>Shift + Enter</dt><dd data-en="New line">Yeni satır</dd><dt>Alt + V</dt><dd data-en="Paste the image on the clipboard">Panodaki görseli yapıştır</dd><dt data-en="Ctrl + V or right click">Ctrl + V ya da sağ tık</dt><dd data-en="Paste">Yapıştır</dd><dt data-en="Select, then Ctrl + C or right click">Seçip Ctrl + C ya da sağ tık</dt><dd data-en="Copy">Kopyala</dd><dt>Ctrl + Shift + F</dt><dd data-en="Search the screen">Ekranda ara</dd><dt data-en="Full screen button">Tam ekran düğmesi</dt><dd data-en="Ctrl + W, T, N go to the terminal too">Ctrl + W, T, N de terminale gider</dd><dt data-en="Drag a file in">Dosyayı sürükle</dt><dd data-en="Types the path of a copy of the file">Dosyanın bir kopyasının yolunu yazar</dd><dt data-en="Double-click a tab">Sekmeye çift tıkla</dt><dd data-en="Rename it">Adını değiştir</dd><dt data-en="The neon sign on the wall">Duvardaki neon tabela</dt><dd data-en="Click and write your own name">Tıkla, kendi adını yaz</dd></dl>
+  <dl><dt>Alt + 1 … 9</dt><dd data-en="Switch tab">Sekme değiştir</dd><dt>Shift + Enter</dt><dd data-en="New line">Yeni satır</dd><dt>Alt + V</dt><dd data-en="Paste the image on the clipboard">Panodaki görseli yapıştır</dd><dt data-en="Ctrl + V or right click">Ctrl + V ya da sağ tık</dt><dd data-en="Paste">Yapıştır</dd><dt data-en="Select, then Ctrl + C or right click">Seçip Ctrl + C ya da sağ tık</dt><dd data-en="Copy">Kopyala</dd><dt>Ctrl + Shift + F</dt><dd data-en="Search the screen">Ekranda ara</dd><dt data-en="Full screen button">Tam ekran düğmesi</dt><dd data-en="Ctrl + W, T, N go to the terminal too">Ctrl + W, T, N de terminale gider</dd><dt data-en="Drag a file in">Dosyayı sürükle</dt><dd data-en="Types the path of a copy of the file">Dosyanın bir kopyasının yolunu yazar</dd><dt data-en="Double-click a tab">Sekmeye çift tıkla</dt><dd data-en="Rename it">Adını değiştir</dd><dt>P</dt><dd data-en="Project board">Proje panosu</dd><dt>🎤</dt><dd data-en="Voice typing, in the corner of the terminal">Sesle yazma (terminalin köşesinde)</dd><dt data-en="The neon sign on the wall">Duvardaki neon tabela</dt><dd data-en="Click and write your own name">Tıkla, kendi adını yaz</dd></dl>
+  <button type="button" id="help-tour" data-en="Show the tour">Turu göster</button>
   <button type="button" id="help-close" data-en="Close">Kapat</button>
+</dialog>
+<dialog id="phone" aria-labelledby="phone-title">
+  <h2 id="phone-title" data-en="Continue on your phone?">Telefondan devam edilsin mi?</h2>
+  <p id="phone-text"></p>
+  <div class="voice-actions"><button type="button" id="phone-no" data-en="Cancel">Vazgeç</button><button type="button" id="phone-yes" data-en="Connect">Bağlan</button></div>
+</dialog>
+<dialog id="voice" aria-labelledby="voice-title">
+  <h2 id="voice-title" data-en="Turn voice typing on?">Sesle yazma açılsın mı?</h2>
+  <p data-en="This types /voice tap into the terminal and sends it; Claude Code saves it in its settings. Your voice goes to Anthropic to be turned into text. Make sure the input line is empty.">Terminale /voice tap yazılıp gönderilir; Claude Code bunu ayarlarına kaydeder. Sesin, yazıya çevrilmek için Anthropic’e gider. Terminaldeki giriş satırı boş olmalı.</p>
+  <p id="voice-lang" hidden></p>
+  <div class="voice-actions"><button type="button" id="voice-no" data-en="Cancel">Vazgeç</button><button type="button" id="voice-yes" data-en="Turn on">Aç</button></div>
+</dialog>
+<dialog id="board" aria-labelledby="board-title">
+  <header class="board-head">
+    <div><h2 id="board-title" data-en="Project board">Proje panosu</h2><p id="board-sub"></p></div>
+    <select id="board-project" aria-label="Proje" data-en-aria-label="Project"></select>
+    <button type="button" id="board-close" aria-label="Kapat" data-en-aria-label="Close">×</button>
+  </header>
+  <p id="board-note" role="alert" hidden></p>
+  <div id="board-body"></div>
+  <footer><span id="board-updated"></span><span data-en="Buttons type into the open terminal; nothing is sent until you press Enter.">Düğmeler açık terminale yazar; Enter’a basmadan hiçbir şey gönderilmez.</span></footer>
 </dialog>
 <dialog id="sign" aria-labelledby="sign-title">
   <h2 id="sign-title" data-en="Name on the sign">Tabeladaki ad</h2>
@@ -84,8 +109,9 @@
   <ol id="card-recent"></ol>
   <div class="card-foot"><button type="button" id="card-prev" aria-label="Önceki ajan" data-en-aria-label="Previous agent" title="Önceki (←)" data-en-title="Previous (←)">‹</button><span id="card-count"></span><button type="button" id="card-next" aria-label="Sonraki ajan" data-en-aria-label="Next agent" title="Sonraki (→)" data-en-title="Next (→)">›</button></div>
 </section>
+<div id="todos" role="region" aria-label="Görev listesi" data-en-aria-label="Task list" hidden></div>
 <nav>
-  <div class="segment view"><button id="b-all" data-en="Whole office">Tüm ofis</button><button id="b-follow" aria-pressed="false" data-en="Follow the worker">Çalışanı takip et</button><button id="b-panel" aria-pressed="false" data-en="Team">Ekip</button></div>
+  <div class="segment view"><button id="b-board" data-en="Project board" title="P">Proje panosu</button><button id="b-all" data-en="Whole office">Tüm ofis</button><button id="b-follow" aria-pressed="false" data-en="Follow the worker">Çalışanı takip et</button><button id="b-panel" aria-pressed="false" data-en="Team">Ekip</button></div>
 </nav>
 <div id="loading" data-en="Setting up the studio…">Stüdyo kuruluyor…</div>
 <script type="module" src="js/main.js"></script>

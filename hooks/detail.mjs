@@ -22,6 +22,17 @@ export function scrub(text) {
   return RISKY.some(re => re.test(line)) ? '' : line.slice(0, 90);
 }
 
+// What a change to Claude's task list looks like to the office: the step's title, scrubbed, and its state.
+export function todoOf(tool = '', input = {}, response = {}) {
+  const hidden = process.env.STUDIO_OFFICE_DETAIL === '0';
+  const text = s => (!hidden && scrub(s)) || '•••';
+  const status = s => ['pending', 'in_progress', 'completed', 'deleted'].includes(s) ? s : undefined;
+  if (tool === 'TaskCreate' && response?.task?.id) return { id: String(response.task.id).slice(0, 12), text: text(input?.subject), status: 'pending' };
+  if (tool === 'TaskUpdate' && input?.taskId) return { id: String(input.taskId).slice(0, 12), text: input.subject ? text(input.subject) : undefined, status: status(input.status) };
+  if (tool === 'TodoWrite' && Array.isArray(input?.todos)) return { all: input.todos.slice(0, 30).map(t => ({ text: text(t?.content), status: status(t?.status) || 'pending' })) };
+  return undefined;
+}
+
 export function detailOf(tool = '', input = {}) {
   if (process.env.STUDIO_OFFICE_DETAIL === '0') return '';
   const i = input && typeof input === 'object' ? input : {};

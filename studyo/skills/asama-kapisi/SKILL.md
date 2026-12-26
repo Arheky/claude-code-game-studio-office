@@ -36,7 +36,7 @@ Aşamaya göre ek değerlendirmeler:
 `studio/gates/` altına `asama-N-YYYY-AA-GG.md` adıyla kaydet ve kullanıcıya özetini sun:
 
 - **Öneri:** Geç, Koşullu geç (koşullar listelenir) ya da Geçme.
-- **Ölçüt tablosu:** her ölçüt için karşılandı ya da karşılanmadı, kanıtı.
+- **Ölçüt tablosu:** her ölçüt için karşılandı ya da karşılanmadı, kanıtı. Sütunlar `Ölçüt | Durum | Kanıt` olsun, durum `Karşılandı`, `Karşılanmadı` ya da `Kısmen`: ofisin proje panosu bu tabloyu okur. Dosya adı `asama-N-YYYY-AA-GG.md`.
 - **Bu aşamada ortaya çıkanlar:** oynanabilir sürümde ne var, nasıl çalıştırılır.
 - **Açık hatalar ve güvenlik bulguları:** önem derecesiyle.
 - **Riskler ve teknik borç.**

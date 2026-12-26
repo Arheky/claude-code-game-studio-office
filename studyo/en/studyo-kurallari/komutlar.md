@@ -7,6 +7,8 @@ The user can type the commands, and you also run them yourself. When a trigger o
 | `/studio-settings` | In the first studio session if settings say "not asked"; when the user wants to change a setting. |
 | `/new-game` | When the user talks about a new game in an empty folder. |
 | `/stage-gate` | When the stage's exit criteria are met or the user wants to move on. |
+| `/playtest` | Before showing a draft or a visible change of a web game, and before a stage gate. |
+| `/package-game` | Only when the user wants to send the game to someone or share it. |
 | `/security-audit` | At the end of production; before the release candidate; when a big change to network, payment, account or save systems is merged (that area only); when a new third-party SDK is added (that SDK only); when a secret is suspected in the repository. |
 | `/release-check` | In the release candidate stage; before store submission, publishing an update or sending the project to someone else to release. |
 | `/competitor-analysis` | At the start of `/new-game`; before preparing the store page; when planning a big update or a change of strategy. |

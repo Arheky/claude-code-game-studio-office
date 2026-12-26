@@ -1,3 +1,4 @@
+import { todoOf } from '../hooks/detail.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -115,4 +116,31 @@ test('a question stays open while another agent keeps working in the same tab', 
   assert.equal(run('PostToolUse', { tool: 'Bash' }), 'working');
   assert.equal(run('SessionEnd'), 'idle');
   assert.equal(tab.claude, false);
+});
+
+test('the task list follows the task tools and clears when finished', () => {
+  const state = createState(), ev = (ev, extra) => apply(state, { t: 1000, ev, sid: 's1', ...extra });
+  ev('PostToolUse', { todo: { id: '1', text: 'first', status: 'pending' } });
+  ev('PostToolUse', { todo: { id: '2', text: 'second', status: 'pending' } });
+  ev('PostToolUse', { todo: { id: '1', status: 'completed' } });
+  assert.deepEqual(snapshot(state, 1000).todos, { done: 1, total: 2, items: [{ text: 'first', status: 'completed' }, { text: 'second', status: 'pending' }] });
+  ev('UserPromptSubmit');
+  assert.equal(snapshot(state, 1000).todos.total, 2, 'an unfinished list stays');
+  ev('PostToolUse', { todo: { id: '2', status: 'deleted' } });
+  ev('UserPromptSubmit');
+  assert.equal(snapshot(state, 1000).todos, null);
+});
+
+test('task titles are scrubbed before they are logged', () => {
+  assert.equal(todoOf('TaskCreate', { subject: 'set password=abc' }, { task: { id: '1' } }).text, '•••');
+  assert.equal(todoOf('TaskCreate', { subject: 'Draw the map' }, { task: { id: '1' } }).text, 'Draw the map');
+  assert.equal(todoOf('TodoWrite', { todos: [{ content: 'a', status: 'in_progress' }] }).all[0].status, 'in_progress');
+});
+
+test('the end of one agent turn leaves another agent question open', () => {
+  const tab = {};
+  trackTerm(tab, { ev: 'PermissionRequest', aid: 'sub', tool: 'Bash' });
+  assert.equal(trackTerm(tab, { ev: 'Stop' }), 'waiting');
+  assert.equal(trackTerm(tab, { ev: 'SubagentStop', aid: 'sub' }), '');
+  assert.equal(trackTerm(tab, { ev: 'Stop' }), 'idle');
 });

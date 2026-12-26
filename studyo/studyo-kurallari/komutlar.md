@@ -7,6 +7,8 @@ Komutları kullanıcı yazabileceği gibi sen de kendin çalıştırırsın. Tet
 | `/studyo-ayar` | İlk stüdyo oturumunda ayarlarda "sorulmadı" varsa; kullanıcı bir ayarı değiştirmek istediğinde. |
 | `/yeni-oyun` | Kullanıcı boş bir klasörde yeni bir oyundan söz ettiğinde. |
 | `/asama-kapisi` | Aşamanın çıkış ölçütleri karşılandığında ya da kullanıcı sonraki aşamaya geçmek istediğinde. |
+| `/oyunu-dene` | Web oyununda taslağı ya da görünür bir değişikliği göstermeden önce ve aşama kapısından önce. |
+| `/oyunu-paketle` | Yalnızca kullanıcı oyunu birine göndermek ya da paylaşmak istediğinde. |
 | `/guvenlik-denetimi` | Üretim aşamasının sonunda; yayın adayından önce; ağ, ödeme, hesap ya da kayıt sistemine büyük bir değişiklik birleştiğinde (yalnızca o alan); yeni bir üçüncü taraf SDK eklendiğinde (yalnızca o SDK); depoda gizli bilgi şüphesi doğduğunda. |
 | `/yayin-kontrol` | Yayın adayı aşamasında; mağazaya gönderimden, bir güncelleme yayınlamadan ya da projeyi yayın için başka birine göndermeden önce. |
 | `/rakip-analizi` | `/yeni-oyun` başlangıcında; mağaza sayfası hazırlanmadan önce; büyük bir güncelleme ya da strateji değişikliği planlanırken. |

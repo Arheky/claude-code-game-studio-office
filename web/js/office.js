@@ -214,7 +214,7 @@ function board(scene) {
   face.userData.dynamic = true;
   const stages = L(['Taslak', 'Ön yapım', 'Dikey kesit', 'Üretim', 'Beta', 'Yayın adayı', 'Canlı'], ['Draft', 'Pre-prod', 'Slice', 'Production', 'Beta', 'Candidate', 'Live']);
   const font = (weight, size) => `${weight} ${size}px "Segoe UI Variable Display","Segoe UI"`;
-  return (project, stage, busy) => {
+  const draw = (project, stage, busy, pending = 0, todos = null) => {
     const n = parseInt(stage, 10);
     const back = g.createLinearGradient(0, 0, 1536, 768); back.addColorStop(0, '#171d40'); back.addColorStop(1, '#0b0e22');
     g.fillStyle = back; g.fillRect(0, 0, 1536, 768);
@@ -227,9 +227,17 @@ function board(scene) {
       g.fillStyle = on ? '#e8ecff' : '#6a74a0'; g.font = font(600, 32); g.textAlign = 'center'; g.fillText(s, x + 91, 510);
     });
     g.textAlign = 'left'; g.fillStyle = busy ? '#34d399' : '#8f9bc4'; g.font = font(700, 64);
-    g.fillText(busy ? L(`● ${busy} masa çalışıyor`, `● ${busy} desks busy`) : L('○ Stüdyo sakin', '○ The studio is quiet'), 84, 670);
+    const tasks = todos && todos.done < todos.total ? L(` · görev ${todos.done}/${todos.total}`, ` · task ${todos.done}/${todos.total}`) : '';
+    g.fillText((busy ? L(`● ${busy} masa çalışıyor`, `● ${busy} desks busy`) : L('○ Stüdyo sakin', '○ The studio is quiet')) + tasks, 84, 670);
+    if (pending) {
+      const text = L(`${pending} karar seni bekliyor`, `${pending} ${pending > 1 ? 'decisions' : 'decision'} for you`);
+      g.font = font(700, 50); const w = g.measureText(text).width + 64;
+      g.fillStyle = '#f5b544'; g.beginPath(); g.roundRect(1452 - w, 605, w, 92, 46); g.fill();
+      g.fillStyle = '#1d1500'; g.fillText(text, 1484 - w, 668);
+    }
     tex.needsUpdate = true;
   };
+  return { draw, mesh: face };
 }
 
 function wallClock(scene) {

@@ -8,7 +8,7 @@ Bu aşamada:
 - Yalnızca çekirdek döngüyü kur. Yer tutucu görsel ve ses kullan. Menü, kayıt, ayarlar, ağ ve hesap sistemi ekleme; çok oyunculu bir fikirde de önce tek cihazda çalışan sürümü yap.
 - Kodu çoğunlukla kendin yaz; uzman ajanı yalnızca gerçekten gerekiyorsa çağır. Tasarım belgesi, test paketi, çapraz denetim ve departman raporu yok.
 - Tasarım tercihlerinde sormak yerine makul olanı seç, yap ve göster; yaptığın varsayımları kısaca listele. Kullanıcı görerek değiştirir. Şunları yine sor: motor ve teknoloji seçimi, yazılım kurulumu, para içeren her şey, geri alınması zor işlemler.
-- Taslağı göstermeden önce çalıştığını kendin doğrula. Her turda nasıl çalıştırılacağını, neyin değiştiğini ve neye bakmasını istediğini söyle; sonra geri bildirimi bekle ve istenen değişiklikleri hızla uygula.
+- Taslağı göstermeden önce çalıştığını kendin doğrula (web oyununda `/oyunu-dene`). Her turda nasıl çalıştırılacağını, neyin değiştiğini ve neye bakmasını istediğini söyle; sonra geri bildirimi bekle ve istenen değişiklikleri hızla uygula.
 - Kullanıcının beğendiklerini, beğenmediklerini ve verdiği kararları `studio/STATE.md` içindeki "Taslaktan öğrenilenler" bölümüne yaz; tasarım belgesi sonradan buradan çıkar.
 - Taslak kodu geçicidir: hızlı yaz ama okunaklı tut. Ön yapımda neyin kalacağı, neyin yeniden yazılacağı ayrıca değerlendirilir.
 - Büyük bir yön değişikliğinde taslağı atıp yeniden başlamak ucuzdur; bunu seçenek olarak söyle.

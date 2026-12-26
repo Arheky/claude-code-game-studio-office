@@ -21,7 +21,36 @@ export function describeTool(tool = '') {
 }
 
 export function createState() {
-  return { instances: new Map(), feed: [], done: {}, recent: {}, finished: {}, task: {}, project: '', stage: '', seq: 0 };
+  return { instances: new Map(), feed: [], done: {}, recent: {}, finished: {}, task: {}, todos: new Map(), project: '', stage: '', seq: 0 };
+}
+
+// one task list per session, fed by the task tools
+function track(state, e) {
+  const list = state.todos.get(e.sid) || { items: new Map(), t: 0 };
+  if (Array.isArray(e.todo.all)) list.items = new Map(e.todo.all.slice(0, 30).map((t, i) => [String(i), { text: String(t.text).slice(0, 90), status: t.status }]));
+  else if (e.todo.status === 'deleted') list.items.delete(e.todo.id);
+  else {
+    const item = list.items.get(e.todo.id) || { text: '•••', status: 'pending' };
+    if (e.todo.text) item.text = String(e.todo.text).slice(0, 90);
+    if (e.todo.status) item.status = e.todo.status;
+    list.items.set(e.todo.id, item);
+    if (list.items.size > 60) list.items.delete(list.items.keys().next().value);
+  }
+  list.t = e.t;
+  state.todos.set(e.sid, list);
+}
+
+const TODOS_STALE_MS = 2 * 60 * 60 * 1000;
+
+function currentTodos(state, now) {
+  let best;
+  for (const [sid, list] of state.todos) {
+    if (now - list.t > TODOS_STALE_MS || !list.items.size) state.todos.delete(sid);
+    else if (!best || list.t > best.t) best = list;
+  }
+  if (!best) return null;
+  const items = [...best.items.values()];
+  return { done: items.filter(t => t.status === 'completed').length, total: items.length, items };
 }
 
 const nameOf = role => ROLES.find(r => r.id === role)?.name ?? role;
@@ -56,6 +85,8 @@ export function apply(state, e) {
       if (!inst) set('idle', 'idle', L('Hazır', 'Ready'));
       break;
     case 'UserPromptSubmit':
+      // a finished list makes room for the new request
+      if ([...(state.todos.get(e.sid)?.items.values() ?? [])].every(t => t.status === 'completed')) state.todos.delete(e.sid);
       set('working', 'think', L('Düşünüyor', 'Thinking'));
       push(state, e.t, role, L('Yeni isteğini aldı', 'Got your new request'));
       break;
@@ -73,6 +104,7 @@ export function apply(state, e) {
     }
     case 'PostToolUse':
     case 'PostToolUseFailure':
+      if (e.todo) track(state, e);
       set('working', 'think', L('Düşünüyor', 'Thinking'));
       break;
     case 'PermissionRequest':
@@ -103,6 +135,7 @@ export function apply(state, e) {
       push(state, e.t, role, L('Yanıtını verdi', 'Gave its answer'));
       break;
     case 'SessionEnd':
+      state.todos.delete(e.sid);
       for (const [k, v] of state.instances) if (v.sid === e.sid) state.instances.delete(k);
       break;
   }
@@ -123,7 +156,9 @@ export function termStatus(e) {
 export function trackTerm(tab, e) {
   const key = e.aid || 'main', status = termStatus(e);
   tab.asking ||= new Map();
-  if (/^(Stop|Interrupt|UserPromptSubmit|SessionStart|SessionEnd)$/.test(e.ev)) tab.asking.clear();
+  // a finished turn closes only its own question: another agent's prompt may still be on screen
+  if (/^(Interrupt|UserPromptSubmit|SessionStart|SessionEnd)$/.test(e.ev)) tab.asking.clear();
+  else if (e.ev === 'Stop') tab.asking.delete(key);
   else if (status === 'waiting') { if (e.ev !== 'Notification' || !tab.asking.size) tab.asking.set(key, e.tool || ''); }
   else if (tab.asking.has(key) && e.ev !== 'Notification') {
     const asked = tab.asking.get(key);
@@ -149,5 +184,5 @@ export function snapshot(state, now) {
     if (a.count === 1 || RANK[v.mode] > RANK[a.mode]) Object.assign(a, { mode: v.mode, kind: v.kind, label: v.label, since: v.t });
   }
   const sessions = new Set([...state.instances.values()].map(v => v.sid)).size;
-  return { now, project: state.project, stage: state.stage, sessions, agents, feed: state.feed.slice(0, 14) };
+  return { now, project: state.project, stage: state.stage, sessions, agents, feed: state.feed.slice(0, 14), todos: currentTodos(state, now) };
 }

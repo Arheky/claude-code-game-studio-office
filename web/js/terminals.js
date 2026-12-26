@@ -1,5 +1,6 @@
 // The terminal workspace: tabs, side by side view, new session dialog and the Claude Code screens themselves.
-import { L } from './i18n.js';
+import { L, LOCALE } from './i18n.js';
+import { connected, panelStep } from './remote.js';
 import { Terminal } from '../xterm/xterm.mjs';
 import { FitAddon } from '../xterm/addon-fit.mjs';
 import { WebglAddon } from '../xterm/addon-webgl.mjs';
@@ -8,6 +9,11 @@ import { Unicode11Addon } from '../xterm/addon-unicode11.mjs';
 import { SearchAddon } from '../xterm/addon-search.mjs';
 
 const $ = id => document.getElementById(id);
+// the plain shell is PowerShell on Windows only
+if (!navigator.userAgent.includes('Windows')) {
+  const label = document.querySelector('#plain + span');
+  if (label) label.textContent = L('Claude açmadan yalnız terminal', 'Terminal only, without Claude');
+}
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const STATUS = { working: L('çalışıyor', 'working'), waiting: L('seni bekliyor', 'waiting for you'), idle: L('hazır', 'ready') };
 const lasted = since => { const min = Math.floor((Date.now() - since) / 60000); return min < 1 ? '' : min < 60 ? ` ${min} ${L('dk', 'min')}` : ` ${Math.floor(min / 60)} ${L('sa', 'h')} ${min % 60} ${L('dk', 'min')}`; };
@@ -27,6 +33,27 @@ const THEME = {
   brightBlack: '#6b759c', brightRed: '#ff9aab', brightGreen: '#7ce8bd', brightYellow: '#ffd58a', brightBlue: '#9dbbff', brightMagenta: '#d9c2ff', brightCyan: '#93e7f2', brightWhite: '#f3f5ff',
 };
 
+const level = n => n >= 90 ? 'high' : n >= 75 ? 'mid' : '';
+
+// The limits belong to the account, so the highest reading of any open session is the current one.
+function showLimits(list) {
+  const chip = document.getElementById('limits');
+  const now = Date.now();
+  const parts = [['five', L('5 sa', '5 h'), L('5 saatlik sınır', '5-hour limit')], ['seven', L('7 gün', '7 d'), L('7 günlük sınır', '7-day limit')]].flatMap(([key, short, long]) => {
+    const best = list.map(t => t.usage?.[key]).filter(w => w && (!w.resets || w.resets > now)).sort((a, b) => b.resets - a.resets || b.used - a.used)[0];
+    if (!best) return [];
+    const part = document.createElement('span');
+    part.className = `meter ${level(best.used)}`;
+    part.style.setProperty('--full', `${best.used}%`);
+    part.title = `${long}: ${L(`%${best.used} kullanıldı`, `${best.used}% used`)}${best.resets ? L(`, sıfırlanma ${new Date(best.resets).toLocaleString(LOCALE, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`, `, resets ${new Date(best.resets).toLocaleString(LOCALE, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`) : ''}`;
+    const text = document.createElement('em'); text.textContent = `${short} ${L(`%${best.used}`, `${best.used}%`)}`;
+    part.append(text, document.createElement('b'));
+    return [part];
+  });
+  chip.replaceChildren(...parts);
+  chip.hidden = !parts.length;
+}
+
 export function createTerminalWorkspace({ onLayout, demo }) {
   // The launcher passes the key after "#"; keep it for reloads and take it out of the address.
   const fromHash = new URLSearchParams(location.hash.slice(1)).get('key');
@@ -39,7 +66,15 @@ export function createTerminalWorkspace({ onLayout, demo }) {
   let pair = localStorage.getItem('office-pair') === 'on';
   let known = new Set(), renaming = false, opening = false, lastPick = {};
 
-  const fail = message => { $('term-error').textContent = message; $('term-error').hidden = !message; };
+  let noteTimer;
+  const fail = (message, info) => {
+    clearTimeout(noteTimer);
+    $('term-error').textContent = message;
+    $('term-error').hidden = !message;
+    $('term-error').classList.toggle('info', !!info);
+    // good news leaves by itself; an error stays until the next action
+    if (info) noteTimer = setTimeout(() => fail(''), 9000);
+  };
   async function api(path, body) {
     const res = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'x-office-key': key(), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) });
     const out = await res.json();
@@ -150,12 +185,22 @@ export function createTerminalWorkspace({ onLayout, demo }) {
         if (t.exited || close.dataset.armed) return api('/api/term/close', { id: t.id }).catch(e => fail(e.message));
         close.dataset.armed = 1; close.textContent = L('Kapat?', 'Close?'); setTimeout(() => { delete close.dataset.armed; close.textContent = '×'; }, 3000);
       };
+      const full = t.usage?.context;
+      if (!t.exited && Number.isFinite(full)) {
+        const meter = el('span', `meter ${level(full)}`);
+        meter.title = L(`Bağlam %${full} dolu`, `Context ${full}% full`);
+        meter.style.setProperty('--full', `${full}%`);
+        meter.append(el('b'), el('em', '', L(`%${full}`, `${full}%`)));
+        pick.append(meter);
+      }
       tab.append(pick, close);
       return tab;
     }));
+    showLimits(list);
     const waiting = list.filter(t => t.status === 'waiting').length;
     document.title = waiting ? L(`(${waiting} bekliyor) Stüdyo Ofisi`, `(${waiting} waiting) Studio Office`) : L('Stüdyo Ofisi', 'Studio Office');
     for (const b of document.querySelectorAll('[data-layout]')) b.setAttribute('aria-pressed', b.dataset.layout === layout);
+    $('b-mic').hidden = $('b-phone').hidden = $('b-rewind').hidden = !demo && !list.some(t => t.id === active && t.claude && !t.exited);
     $('b-pair').setAttribute('aria-pressed', pair);
     $('b-pair').disabled = list.length < 2;
   }
@@ -353,19 +398,143 @@ export function createTerminalWorkspace({ onLayout, demo }) {
   render();
   if (!demo) stream();
   // the header counter jumps to whoever is waiting
-  const attend = () => { const t = list.find(x => x.status === 'waiting' && !x.exited); if (t) go(t.id); };
+  const attend = () => {
+    const t = list.find(x => x.status === 'waiting' && !x.exited);
+    if (!t) return false;
+    go(t.id);
+    const box = views.get(t.id)?.box;
+    if (box) { box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); }
+    return true;
+  };
   // Types a task opening into a running Claude session. Nothing is sent: there is no line break in it.
-  function give(text) {
+  // With a project id, the text only goes to a session of that project.
+  function give(text, projectId) {
     // only the tab in front: typing into another one could reach a different project
     const target = list.find(t => t.id === active);
     if (!target || target.exited || !target.projectId) return { ok: false, why: L('Öndeki sekmede Claude oturumu yok. Bir proje aç ya da Claude sekmesine geç.', 'The front tab has no Claude session. Open a project or switch to a Claude tab.') };
     if (!target.claude) return { ok: false, why: L('Claude bu sekmede hazır değil. Açılmasını bekle ya da yeniden başlat.', 'Claude is not ready in this tab. Wait for it to open or restart it.') };
+    if (projectId && target.projectId !== projectId) return { ok: false, why: L('Öndeki sekme başka bir projede. Önce bu projenin oturumuna geç ya da bir tane aç.', 'The front tab is another project. Switch to a session of this project, or open one.') };
     // a session showing a question would read typed characters as the answer
     if (target.status === 'waiting') return { ok: false, why: L('Oturum senden yanıt bekliyor. Önce onu yanıtla.', 'The session is waiting for your answer. Answer it first.') };
     go(target.id);
-    view(target.id).term.paste(cleanPaste(text).replace(/\n/g, ' ') + (text.endsWith(' ') ? '' : ' '));
+    // invisible characters would travel as the user's own words, and "@path" would attach a file unseen
+    const plain = cleanPaste(text).replace(/[\n\u2028\u2029]/g, ' ').replace(/\p{Cf}/gu, '').replace(/@/g, '＠');
+    view(target.id).term.paste(plain + (plain.endsWith(' ') ? '' : ' '));
     return { ok: true, name: target.name };
   }
+  // Voice typing belongs to Claude Code, which records and transcribes by itself; the button presses its key.
+  const type = (id, data) => api('/api/term/input', { id, data });
+  const ready = () => {
+    const target = list.find(t => t.id === active);
+    if (!target || target.exited || !target.claude) return fail(L('Bunun için öndeki sekmede açık bir Claude oturumu olmalı.', 'This needs a Claude session in the front tab.'));
+    // a space or Enter would answer an open question
+    if (target.status === 'waiting') return fail(L('Oturum senden yanıt bekliyor. Önce onu yanıtla.', 'The session is waiting for your answer. Answer it first.'));
+    return target;
+  };
+  const idle = target => {
+    if (target.status === 'idle') return target;
+    fail(L('Oturum çalışıyor. İşi bitince yeniden dene.', 'The session is busy. Try again when it has finished.'));
+  };
+  // checked again after every pause: a question may have opened, or the user switched tabs
+  const still = id => { const target = ready(); return target?.id === id && target; };
+  $('b-mic').onclick = async () => {
+    if (demo) return fail(L('Bu demo: gerçek oturumda bu düğmeye basıp konuşursun, tekrar basınca gönderilir.', 'This is the demo: in a real session you press, talk, and press again to send.'));
+    const target = ready();
+    if (!target) return;
+    try {
+      const voice = await api('/api/voice');
+      if (!still(target.id)) return;
+      go(target.id);
+      // while Claude works, a space only adds to the next message, so the microphone stays usable
+      if (voice.enabled && voice.mode === 'tap') { fail(''); await type(target.id, ' '); return; }
+      const hint = $('voice-lang');
+      hint.hidden = LOCALE.slice(0, 2) !== 'tr' || !!voice.language;
+      hint.textContent = 'Dil ayarın boş: Claude Code İngilizce dinler. Türkçe için /config içinde Language değerini turkish yap.';
+      $('voice').showModal();
+    } catch (e) { fail(e.message); }
+  };
+  $('voice-no').onclick = () => $('voice').close();
+  // Enter is sent on its own: together with the text it would count as part of a paste
+  async function command(line, done) {
+    const target = ready();
+    if (!target || !idle(target)) return;
+    try {
+      await type(target.id, line);
+      await new Promise(go => setTimeout(go, 400));
+      const now = still(target.id);
+      if (!now || !idle(now)) return;
+      await type(target.id, '\r');
+      views.get(target.id)?.term.focus();
+      fail(done, true);
+    } catch (e) { fail(e.message); }
+  }
+  $('voice-yes').onclick = () => { $('voice').close(); command('/voice tap', L('Komut gönderildi. Claude Code onayladıysa mikrofona bas, konuş, tekrar bas.', 'Command sent. If Claude Code confirmed it, press the microphone, talk, press again.')); };
+  // Remote Control belongs to Claude Code too, including its own first-time confirmation in the terminal
+  const lines = (id, visibleOnly) => {
+    const term = views.get(id)?.term;
+    if (!term) return [];
+    const buffer = term.buffer.active, from = visibleOnly ? buffer.baseY : Math.max(0, buffer.length - 2000);
+    return Array.from({ length: buffer.length - from }, (_, i) => buffer.getLine(from + i)?.translateToString(true) ?? '');
+  };
+  const pause = ms => new Promise(done => setTimeout(done, ms));
+  function paintPhone() {
+    const on = connected(lines(active)), button = $('b-phone');
+    const label = on ? L('Telefon bağlantısını kes', 'Disconnect the phone') : L('Telefondan devam et', 'Continue on your phone');
+    button.classList.toggle('on', on);
+    button.title = label;
+    button.setAttribute('aria-label', label);
+  }
+  setInterval(paintPhone, 1500);
+  // /rc opens Claude Code's status panel; walk to "Disconnect" and confirm only when the cursor is on it
+  async function disconnect() {
+    const id = active;
+    await command('/rc', '');
+    for (let i = 0; i < 8; i++) {
+      await pause(500);
+      const target = still(id);
+      if (!target || !idle(target)) return;
+      const step = panelStep(lines(id, true));
+      if (step === 'up') await type(id, '\x1b[A');
+      if (step === 'enter') {
+        await type(id, '\r');
+        await pause(1500);
+        paintPhone();
+        return connected(lines(id)) ? fail(L('Bağlantı kesilemedi; terminaldeki panelden seç.', 'Could not disconnect; choose it in the panel in the terminal.')) : fail(L('Telefon bağlantısı kesildi.', 'The phone is disconnected.'), true);
+      }
+    }
+    fail(L('Panel tanınamadı. Terminalde "Disconnect this session" satırını seç.', 'The panel was not recognised. Choose "Disconnect this session" in the terminal.'));
+  }
+  function askPhone() {
+    const on = connected(lines(active));
+    $('phone-title').textContent = on ? L('Telefon bağlantısı kesilsin mi?', 'Disconnect the phone?') : L('Telefondan devam edilsin mi?', 'Continue on your phone?');
+    $('phone-text').textContent = on
+      ? L('Bu oturum telefondan artık yönetilemez. Bilgisayardaki konuşma açık kalır. Terminaldeki giriş satırı boş olmalı.', 'The phone can no longer steer this session. The conversation stays open on this computer. Make sure the input line is empty.')
+      : L('Öndeki oturuma /rc (Remote Control) gönderilir. Sonra aynı hesapla giriş yaptığın telefonundaki Claude uygulamasından yönetebilirsin; bu bilgisayar açık kalmalı. Konuşma Anthropic üzerinden aktarılır. Terminaldeki giriş satırı boş olmalı: orada kalan yazı da gönderilir.', 'This sends /rc (Remote Control) to the session in front. You can then steer it from the Claude app on your phone, signed in to the same account, while this computer stays on. The conversation is relayed through Anthropic. Make sure the input line is empty: text left there is sent along.');
+    $('phone-yes').textContent = on ? L('Bağlantıyı kes', 'Disconnect') : L('Bağlan', 'Connect');
+    $('phone-yes').dataset.action = on ? 'off' : 'on';
+    $('phone').showModal();
+  }
+  $('b-phone').onclick = () => {
+    if (demo) return fail(L('Bu demo: gerçek oturumda bu düğme oturumu telefonundan sürdürmeni sağlar.', 'This is the demo: in a real session this button lets you carry on from your phone.'));
+    if (ready()) askPhone();
+  };
+  // Rewinding is Claude Code's own menu; the button only opens it, the user picks the point (Esc cancels)
+  $('b-rewind').onclick = () => {
+    if (demo) return fail(L('Bu demo: gerçek oturumda bu düğme Claude Code’un geri alma menüsünü açar.', 'This is the demo: in a real session this button opens Claude Code’s rewind menu.'));
+    if (!ready()) return;
+    $('phone-title').textContent = L('Geri alma menüsü açılsın mı?', 'Open the rewind menu?');
+    $('phone-text').textContent = L('Öndeki oturuma /rewind gönderilir. Claude Code açılan menüde dönmek istediğin noktayı sorar; Esc ile vazgeçersin. Komutla silinen ya da değiştirilen dosyalar geri gelmez. Terminaldeki giriş satırı boş olmalı.', 'This sends /rewind to the session in front. Claude Code asks in its menu which point to return to; Esc cancels. Files removed or changed by shell commands do not come back. Make sure the input line is empty.');
+    $('phone-yes').textContent = L('Menüyü aç', 'Open the menu');
+    $('phone-yes').dataset.action = 'rewind';
+    $('phone').showModal();
+  };
+  $('phone-no').onclick = () => $('phone').close();
+  $('phone-yes').onclick = () => {
+    $('phone').close();
+    if ($('phone-yes').dataset.action === 'off') return disconnect();
+    if ($('phone-yes').dataset.action === 'rewind') return command('/rewind', L('Menü terminalde: noktayı ok tuşlarıyla seç, Esc ile vazgeç.', 'The menu is in the terminal: pick a point with the arrow keys, Esc cancels.'));
+    command('/rc', L('Komut gönderildi. Claude Code onay sorarsa terminalde yanıtla; telefonda Claude uygulamasında Code bölümünden aç.', 'Command sent. If Claude Code asks, answer in the terminal; on the phone open it under Code in the Claude app.'));
+  };
   return {
     give,
     attend,

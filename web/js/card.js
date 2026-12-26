@@ -9,7 +9,7 @@ const hhmm = t => new Date(t).toLocaleTimeString(LOCALE, { hour: '2-digit', minu
 const when = t => new Date(t).toDateString() === new Date().toDateString() ? hhmm(t) : new Date(t).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
 const span = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return s < 60 ? `${s} ${L('sn', 's')}` : s < 3600 ? `${Math.floor(s / 60)} ${L('dk', 'min')}` : `${Math.floor(s / 3600)} ${L('sa', 'h')} ${Math.floor(s % 3600 / 60)} ${L('dk', 'min')}`; };
 
-export function createCard({ photo, workspace, onClose, onStep }) {
+export function createCard({ photo, workspace, onClose, onStep, demo }) {
   const box = $('card');
   let id = null, drawn = '', picked = 0, state = null, skew = 0;
 
@@ -24,7 +24,13 @@ export function createCard({ photo, workspace, onClose, onStep }) {
   $('card-next').onclick = () => onStep(1);
   $('card-give').onclick = () => give(BRIEFS[id][1][picked]?.[1] ?? '');
   $('card-own').onclick = () => give('');
-  $('card-attend').onclick = () => workspace().attend();
+  function attend() {
+    if (workspace().attend()) return note('');
+    note(demo
+      ? L('Bu demo: gerçek oturumda bu düğme seni onay sorusunun olduğu sekmeye götürür.', 'This is the demo: in a real session this takes you to the tab that is asking.')
+      : L('Soru, ofisin açmadığı bir oturumda (başka bir terminal penceresi). O pencereye geçip yanıtla.', 'The question is in a session the office did not open (another terminal window). Switch to that window to answer.'));
+  }
+  $('card-attend').onclick = attend;
 
   function live() {
     if (!id || !state) return;
@@ -50,6 +56,7 @@ export function createCard({ photo, workspace, onClose, onStep }) {
     }) : [el('li', 'empty', L('Bu ajana henüz iş verilmemiş. İlk görevi yukarıdan verebilirsin.', 'This agent has had no work yet. You can give the first task above.'))]));
   }
 
+  const explain = () => attend();
   function open(roleId) {
     id = roleId; drawn = ''; picked = 0;
     box.hidden = !id;
@@ -74,6 +81,7 @@ export function createCard({ photo, workspace, onClose, onStep }) {
   }
 
   return {
+    explain,
     open,
     render(next, offset) { state = next; skew = offset; live(); },
     get width() { return box.hidden || getComputedStyle(box).display === 'none' ? 0 : box.offsetWidth + 12; },

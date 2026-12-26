@@ -1,0 +1,8 @@
+{
+  "name": "arheky",
+  "description": "Claude Code Game Studio Office",
+  "owner": { "name": "Arheky" },
+  "plugins": [
+    { "name": "game-studio-office", "source": "./plugin", "description": "Installs the game studio (agents, commands, stage gates) and the 3D Studio Office. / Oyun stüdyosunu ve 3B Stüdyo Ofisi'ni kurar." }
+  ]
+}

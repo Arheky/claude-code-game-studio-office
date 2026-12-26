@@ -1,10 +1,10 @@
 // Claude Code hook: appends one sanitized line per event. Prints nothing and always exits 0, so it adds no tokens.
-// Never stores prompts, outputs, commands or full paths: event, agent type, tool name, project folder name, stage and
-// one scrubbed line about the step (see detail.mjs).
+// Never stores prompts, outputs, commands or full paths: event, agent type, tool name, project folder name, stage,
+// one scrubbed line about the step and the scrubbed titles of Claude's task list (see detail.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { detailOf } from './detail.mjs';
+import { detailOf, todoOf } from './detail.mjs';
 
 const DIR = process.env.STUDIO_OFFICE_DIR || path.join(os.homedir(), '.claude', 'studyo-ofisi');
 const FILE = path.join(DIR, 'events.jsonl');
@@ -30,6 +30,7 @@ try {
     tool: d.tool_name,
     detail: d.hook_event_name === 'PreToolUse' ? detailOf(d.tool_name, d.tool_input) || undefined : undefined,
     to: d.hook_event_name === 'PreToolUse' && /^(Agent|Task)$/.test(d.tool_name) ? String(d.tool_input?.subagent_type || '').slice(0, 40) || undefined : undefined,
+    todo: d.hook_event_name === 'PostToolUse' ? todoOf(d.tool_name, d.tool_input, d.tool_response) : undefined,
     note: d.notification_type,
     term: process.env.STUDIO_OFFICE_TERM,
     project: cwd ? path.basename(cwd) : undefined,

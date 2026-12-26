@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { newFolder, listProjects, describeProjects, shellCommand } from './term.mjs';
+import { newFolder, listProjects, describeProjects, shellCommand, parentOnly } from './term.mjs';
 
 test('a new game folder cannot leave the studio root', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'office-term-'));
@@ -11,6 +11,14 @@ test('a new game folder cannot leave the studio root', () => {
   assert.equal(newFolder(root, 'Yeni Oyun 2').dir, path.join(root, 'Yeni Oyun 2'));
   assert.throws(() => newFolder(root, 'Yeni Oyun 2'));
   assert.deepEqual(listProjects(root).map(p => p.id), ['.']);
+});
+
+test('only the parent session is removed from the environment', () => {
+  assert.deepEqual(['CLAUDECODE', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_DISABLE_FILE_MENTIONS', 'CLAUDE_CODE_USE_BEDROCK', 'PATH'].map(parentOnly), [true, true, false, false, false]);
+});
+
+test('typographic quotes cannot end a PowerShell string', { skip: process.platform !== 'win32' }, () => {
+  assert.equal(shellCommand({ claude: 'O\u2019x' })[1].at(-1), "& 'O\u2019\u2019x'");
 });
 
 test('the program path is quoted for PowerShell', { skip: process.platform !== 'win32' }, () => {

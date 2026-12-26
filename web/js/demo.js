@@ -17,7 +17,9 @@ export function startDemo(emit) {
     feed.unshift({ id: ++id, t: Date.now(), role, who: ROLES.find(r => r.id === role).name, text: label });
     feed.length = Math.min(feed.length, 14);
   };
-  const send = () => emit({ now: Date.now(), project: L('Örnek Oyun', 'Sample Game'), stage: L('2 Dikey kesit', '2 Vertical slice'), sessions: 1, agents, feed });
+  const send = () => emit({ now: Date.now(), project: L('Örnek Oyun', 'Sample Game'), stage: L('2 Dikey kesit', '2 Vertical slice'), sessions: 1, agents, feed, todos: { done: 2, total: 5, items: [
+    [L('Dikey kesit planını çıkar', 'Plan the vertical slice'), 'completed'], [L('Yıldız bahçesi ışıklandırması', 'Light the star garden'), 'completed'], [L('Dokunma hissini ayarla', 'Tune the touch feel'), 'in_progress'],
+    [L('Kayıt testlerini yaz', 'Write the save tests'), 'pending'], [L('Telefonda performans ölç', 'Measure performance on a phone'), 'pending']].map(([text, status]) => ({ text, status })) } });
   const past = {
     'art-director': [[L('Dosya okuyor', 'Reading a file'), 'art-guide.md'], [L('Kod yazıyor', 'Writing code'), 'lighting.js'], [L('Komut çalıştırıyor', 'Running a command'), L('Yeni sahnenin görüntüsünü al', 'Screenshot the new scene')], [L('Görev aldı', 'Got a task'), L('Ofis görsellerini incele', 'Review the office visuals')]],
     'gameplay-programmer': [[L('Kod yazıyor', 'Writing code'), 'player-controller.ts'], [L('Komut çalıştırıyor', 'Running a command'), L('Birim testlerini çalıştır', 'Run unit tests')], [L('Kodda arıyor', 'Searching the code'), 'spawnEnemy']],

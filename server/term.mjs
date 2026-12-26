@@ -3,6 +3,10 @@ import { L } from '../web/js/i18n.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import pty from 'node-pty';
+import { fileURLToPath } from 'node:url';
+import { userStatusLine } from '../hooks/usage.mjs';
+
+const STATUSLINE = fileURLToPath(new URL('../hooks/statusline.mjs', import.meta.url)).replaceAll('\\', '/');
 
 const MAX_TERMS = 8;
 const KEEP = 400_000; // characters of output kept for a page that reconnects
@@ -47,25 +51,44 @@ export function findProgram(name, env = process.env) {
 }
 
 // A normal shell that starts Claude Code; leaving Claude Code returns to the prompt, as in any terminal.
-export function shellCommand({ claude, resume, plain }) {
-  if (process.platform !== 'win32') return [process.env.SHELL || '/bin/sh', []];
-  const shell = findProgram('pwsh.exe') || findProgram('powershell.exe');
+export function shellCommand({ claude, resume, plain, settings }) {
   const flag = resume === 'continue' ? ' --continue' : resume ? ' --resume' : '';
-  const run = `& '${claude.replaceAll("'", "''")}'${flag}`;
+  if (process.platform !== 'win32') {
+    const shell = process.env.SHELL || '/bin/sh';
+    const quote = s => `'${s.replaceAll("'", `'\\''`)}'`;
+    if (plain) return [shell, ['-l']];
+    const run = `${quote(claude)}${flag}${settings ? ` --settings ${quote(settings)}` : ''}`;
+    // a login shell finds what the user's own terminal finds, and stays open when Claude Code ends
+    return [shell, ['-l', '-c', `${run}; exec ${quote(shell)} -l`]];
+  }
+  const shell = findProgram('pwsh.exe') || findProgram('powershell.exe');
+  const quote = s => `'${s.replace(/['\u2018\u2019\u201a\u201b]/g, '$&$&')}'`; // PowerShell reads all of these as quotes
+  const run = `& ${quote(claude)}${flag}${settings ? ` --settings ${quote(settings)}` : ''}`;
   return [shell, ['-NoLogo', ...(plain ? [] : ['-NoExit', '-Command', run])]];
 }
 
-// The environment of a parent Claude Code session must not leak into the sessions we start.
+// The environment of a parent Claude Code session must not leak into the sessions we start,
+// but the user's own switches (what is disabled, which provider, which shell) stay.
+export const parentOnly = k => /^(CLAUDECODE|CLAUDE_CODE_|CLAUDE_PID|CLAUDE_EFFORT|NO_COLOR)/.test(k) && !/^CLAUDE_CODE_(DISABLE_|USE_|MAX_|GIT_BASH_PATH$)/.test(k);
 const cleanEnv = extra => ({
-  ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDECODE|CLAUDE_CODE_|CLAUDE_PID|CLAUDE_EFFORT|NO_COLOR)/.test(k))),
+  ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !parentOnly(k))),
   TERM: 'xterm-256color', COLORTERM: 'truecolor', ...extra,
 });
 
-export function createTerminals({ root, onData, onChange, claude = findProgram(process.platform === 'win32' ? 'claude.exe' : 'claude') }) {
+// Settings for one session: only the status line, keeping the look of the user's own.
+function usageSettings(office, projectDir) {
+  if (!office || process.env.STUDIO_OFFICE_USAGE === '0') return null;
+  const { padding, refreshInterval } = userStatusLine(projectDir) ?? {};
+  const file = path.join(office, 'statusline-settings.json');
+  fs.writeFileSync(file, JSON.stringify({ statusLine: { type: 'command', command: `node "${STATUSLINE}"`, padding, refreshInterval } }));
+  return file;
+}
+
+export function createTerminals({ root, onData, onChange, office, claude = findProgram(process.platform === 'win32' ? 'claude.exe' : 'claude') }) {
   const terms = new Map();
   let seq = 0;
 
-  const list = () => [...terms.values()].map(({ id, projectId, name, status, since, exited, claude }) => ({ id, projectId, name, status, since, exited, claude: !!claude }));
+  const list = () => [...terms.values()].map(({ id, projectId, name, status, since, exited, claude, usage }) => ({ id, projectId, name, status, since, exited, claude: !!claude, usage }));
 
   function open({ projectId, folder, resume, plain, cols, rows }) {
     if (!claude) throw new Error(L('claude programı bulunamadı.', 'The claude program was not found.'));
@@ -73,8 +96,8 @@ export function createTerminals({ root, onData, onChange, claude = findProgram(p
     const project = folder ? newFolder(root, folder) : listProjects(root).find(p => p.id === projectId);
     if (!project) throw new Error(L('Proje bulunamadı.', 'Project not found.'));
     const id = `t${++seq}${Date.now().toString(36)}`;
-    const [program, args] = shellCommand({ claude, resume: resume === 'continue' ? resume : resume === true, plain: plain === true });
-    const child = pty.spawn(program, args, { cwd: project.dir, cols: size(cols, 100), rows: size(rows, 30), env: cleanEnv({ STUDIO_OFFICE_TERM: id }) });
+    const [program, args] = shellCommand({ claude, resume: resume === 'continue' ? resume : resume === true, plain: plain === true, settings: plain === true ? null : usageSettings(office, project.dir) });
+    const child = pty.spawn(program, args, { cwd: project.dir, cols: size(cols, 100), rows: size(rows, 30), env: cleanEnv({ STUDIO_OFFICE_TERM: id, ...(office ? { STUDIO_OFFICE_DIR: office } : {}) }) });
     // Two sessions of one project are told apart by a number.
     const names = new Set([...terms.values()].map(t => t.name));
     let name = project.name;
@@ -116,6 +139,18 @@ export function createTerminals({ root, onData, onChange, claude = findProgram(p
       const moved = status && t.status !== status;
       if (moved) { t.status = status; t.since = Date.now(); }
       if (moved || was !== !!t.claude) onChange();
+    },
+    // picks up what each session's status line last wrote
+    readUsage() {
+      let moved = false;
+      for (const t of terms.values()) {
+        if (!office || t.exited) continue;
+        try {
+          const { at, ...usage } = JSON.parse(fs.readFileSync(path.join(office, 'usage', `${t.id}.json`), 'utf8'));
+          if (JSON.stringify(usage) !== JSON.stringify(t.usage)) { t.usage = usage; moved = true; }
+        } catch {}
+      }
+      if (moved) onChange();
     },
     closeAll() { for (const t of terms.values()) if (!t.exited) t.child.kill(); },
   };

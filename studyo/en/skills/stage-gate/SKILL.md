@@ -36,7 +36,7 @@ Extra assessments by stage:
 Save it under `studio/gates/` as `stage-N-YYYY-MM-DD.md` and present the summary to the user:
 
 - **Recommendation:** Pass, Conditional pass (conditions listed) or Do not pass.
-- **Criteria table:** for each criterion met or not met, with evidence.
+- **Criteria table:** for each criterion met or not met, with evidence. Keep the columns `Criterion | Status | Evidence`, with the status `Met`, `Not met` or `Partly`: the office's project board reads this table. Name the file `stage-N-YYYY-MM-DD.md`.
 - **What this stage produced:** what is in the playable build, how to run it.
 - **Open bugs and security findings:** with severity.
 - **Risks and technical debt.**

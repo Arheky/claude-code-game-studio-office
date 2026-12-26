@@ -24,6 +24,31 @@ Accepted: a program already running as this user (including an agent allowed to 
 - `tools/shot.mjs` opens a debugging port on a random number while it runs: never use it with a real office key.
 - "Continue where you left off" uses `claude --continue`: it opens the newest conversation of that folder, which may be one started outside the office.
 
+## Added with the project board
+- `GET /api/board` needs the key. It reads `studio/STATE.md` and `studio/BACKLOG.md` (400 kB limit each) only from projects the office already lists; the project id is looked up, never joined to a path.
+- File contents are only ever set as text. Board buttons type into the front tab only when it is a session of the project on the board; nothing is sent without Enter. A decision line written into the state file by someone else lands in the input box, where it is read before it is sent.
+
+## Added with the task list, voice button and game tools
+- Task titles are written to the local event log after the same scrubbing as other step lines; `STUDIO_OFFICE_DETAIL=0` hides them.
+- The voice button only presses Claude Code's key. The server reads two voice fields of the user's settings and sends nothing else; recording and transcription are Claude Code's (audio goes to Anthropic).
+- The playtest tool runs the user's own game in a headless browser with a temporary profile, served on 127.0.0.1. Its HTTP requests to anything else are refused and WebRTC is restricted; WebSockets to other local ports are not covered. It is a test run, not a sandbox for untrusted code. Steps run inside that page.
+- The packaging tool takes an allow list of runtime file types, skips server folders, studio notes, documents, dot files and links, refuses the key shapes it knows, lists what it left out and what deserves a look, and uploads nothing. Pattern matching misses unusual secrets: the list still has to be read by a person.
+- Buttons that press keys (voice, phone) check the same tab again before Enter and only send commands while it is idle. Disconnecting presses Enter only when the screen shows the cursor on Claude Code's "Disconnect this session" line.
+
+## Added with the plugin and the phone button
+- The plugin holds one setup command that only the user can start. It names the one repository and release it downloads, lists what it will change and asks before running the installer. Installing from a repository runs its code: the same trust as cloning it.
+- The phone button only types Claude Code's `/rc` after a confirmation; pairing, authentication and relay are Claude Code's. The office still listens on 127.0.0.1 only.
+
+## Added after the review of the board
+- Project files are not trusted: long lines are cut, no pattern backtracks (timed test), and what a board button types has invisible format characters removed and `@` replaced, so a file cannot attach other files or hide words in the user's message.
+- The office folder is readable by its owner only on macOS and Linux.
+- Only the parent session's own variables are removed from a session's environment; the user's `DISABLE`, `USE` and `MAX` switches stay.
+
+## Added with usage meters, records and macOS / Linux
+- Sessions the office starts get `--settings` with a status line only; the user's settings files are not written. The script keeps percentages and reset times per session in `~/.claude/studyo-ofisi/usage`, then runs the status line the user already had (the same command, the same shell, the same input). `STUDIO_OFFICE_USAGE=0` switches it off.
+- `GET /api/board/record` needs the key; kind and file name are matched against the folder listing (regular `.md` files only), never joined from the request. Reports are rendered as text elements, links are not made clickable.
+- On macOS and Linux other accounts can read command lines, so the launcher passes the key through a file with mode 600 instead.
+
 ## Added with the agent card
 
 - New data on disk: one line per tool step (file name, or the short description Claude wrote) and the target agent type, from every Claude Code session of this user. Search patterns, web queries, commands, prompts and results are not stored. A line that looks like a secret or personal data is dropped whole. Off switch: `STUDIO_OFFICE_DETAIL=0`. Details older than 7 days are not sent to the page (they stay in the log until it rotates, 2 MB twice).

@@ -11,10 +11,14 @@ import { createCard } from './card.js';
 import { portrait } from './portrait.js';
 import { createTerminalWorkspace } from './terminals.js';
 import { startDemo } from './demo.js';
+import { createTodos } from './todos.js';
 import { mergeStatic } from './optimize.js';
 import { lightScene, GRADE } from './lighting.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { ROLES } from './roster.js';
+import { createBoard } from './board.js';
+import { createTour } from './tour.js';
+import { createAlerts, soundOn, setSound } from './sound.js';
 
 const params = new URLSearchParams(location.search);
 const canvas = document.getElementById('scene');
@@ -125,6 +129,10 @@ const signAt = e => {
   ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
   return ray.intersectObject(office.sign.mesh).length > 0;
 };
+const boardAt = e => {
+  ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
+  return ray.intersectObject(office.board.mesh).length > 0;
+};
 const signDialog = document.getElementById('sign'), signInput = document.getElementById('sign-name');
 signInput.maxLength = SIGN_MAX;
 document.getElementById('sign-help').textContent = L(`En fazla ${SIGN_MAX} karakter. Boş bırakırsan varsayılan ad döner.`, `Up to ${SIGN_MAX} characters. Leave it empty for the default name.`);
@@ -135,9 +143,9 @@ canvas.addEventListener('pointermove', e => {
   if (e.buttons || performance.now() - hoverAt < 80) return;
   hoverAt = performance.now();
   const next = deskAt(e);
-  const onSign = !next && signAt(e);
-  canvas.classList.toggle('pointing', !!next || onSign);
-  canvas.title = onSign ? L('Tabeladaki adı değiştir', 'Change the name on the sign') : '';
+  const onSign = !next && signAt(e), onBoard = !next && boardAt(e);
+  canvas.classList.toggle('pointing', !!next || onSign || onBoard);
+  canvas.title = onSign ? L('Tabeladaki adı değiştir', 'Change the name on the sign') : onBoard ? L('Proje panosunu aç', 'Open the project board') : '';
   if (next === hovered) return;
   if (hovered) ui.tags[hovered].tag.classList.remove('hover');
   hovered = next;
@@ -150,6 +158,7 @@ canvas.addEventListener('pointerup', e => {
   const role = deskAt(e);
   if (role) { setFollow(false); select(role, true); }
   else if (signAt(e)) editSign();
+  else if (boardAt(e)) board.open();
 });
 
 function resize() {
@@ -166,12 +175,18 @@ addEventListener('resize', resize);
 resize();
 camera.position.copy(goal.pos); controls.target.copy(goal.target);
 
-let state = null, skew = 0;
+let state = null, skew = 0, board = null, pending = 0;
+const alerts = createAlerts();
+const todos = createTodos();
+const drawWall = () => state && office.board.draw(state.project, state.stage, Object.values(state.agents).filter(a => a.mode === 'working').length, pending, state.todos);
 function onState(s) {
   state = s; skew = Date.now() - s.now;
   ui.render(s, skew);
   card?.render(s, skew);
-  office.board(s.project, s.stage, Object.values(s.agents).filter(a => a.mode === 'working').length);
+  drawWall();
+  alerts(s);
+  todos(s.todos);
+  board?.follow(s.project);
   if (follow) autoFollow();
 }
 
@@ -179,10 +194,29 @@ const models = await loadModels();
 const sitters = ROLES.map((r, i) => ({ id: r.id, color: r.color, sitter: new Sitter(models, r.id, office.desks[r.id], i * 1.73) }));
 
 workspace = createTerminalWorkspace({ demo: params.has('demo'), onLayout: () => { resize(); wake(); } });
-card = createCard({ photo: id => portrait(models, id), workspace: () => workspace, onClose: () => { setFollow(false); select(null); }, onStep: step });
+card = createCard({ photo: id => portrait(models, id), workspace: () => workspace, onClose: () => { setFollow(false); select(null); }, onStep: step, demo: params.has('demo') });
 if (state) card.render(state, skew);
 resize();
-document.getElementById('attend').onclick = () => workspace.attend();
+document.getElementById('attend').onclick = () => {
+  if (workspace.attend()) return;
+  // no tab of ours is asking: show who waits, and say where to answer
+  const role = ROLES.find(r => state?.agents[r.id].mode === 'waiting');
+  if (!role) return;
+  if (workspace.layout === 'terminal') document.querySelector('[data-layout=split]').click();
+  setFollow(false); select(role.id, true); card.explain();
+};
+for (const r of ROLES) ui.tags[r.id].tag.firstChild.onclick = () => { setFollow(false); select(r.id, true); };
+board = createBoard({ demo: params.has('demo'), key: () => workspace.key(), give: (text, project) => workspace.give(text, project), onData: b => { pending = b?.decisions.length ?? 0; document.getElementById('b-board').dataset.count = pending || ''; drawWall(); wake(); } });
+const openBoard = () => board.open();
+document.getElementById('b-board').onclick = openBoard;
+addEventListener('keydown', e => {
+  if (e.code !== 'KeyP' || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.('#dock, dialog, input, textarea')) return;
+  e.preventDefault(); openBoard();
+});
+const soundButton = document.getElementById('b-sound');
+const showSound = () => { soundButton.setAttribute('aria-pressed', soundOn()); soundButton.textContent = soundOn() ? '🔔' : '🔕'; };
+soundButton.onclick = () => { setSound(!soundOn()); showSound(); };
+showSound();
 // arrive with a gentle glide from further out
 controls.target.copy(goal.target);
 camera.position.copy(goal.pos).sub(goal.target).multiplyScalar(params.has('demo') ? 1 : 1.5).add(goal.target);
@@ -199,6 +233,13 @@ if (params.has('demo')) {
   source.onmessage = e => onState(JSON.parse(e.data));
 }
 if (params.get('focus') in office.desks) select(params.get('focus'), true);
+if (params.has('board')) openBoard();
+const tour = createTour();
+document.getElementById('help-tour').onclick = () => { document.getElementById('help').close(); tour.start(); };
+// only someone with no game yet, or who asks for it in the address
+if (params.has('tour')) tour.start();
+else if (!params.has('demo') && !tour.seen()) fetch('/api/projects', { headers: { 'x-office-key': workspace.key() } }).then(r => r.ok ? r.json() : null).then(all => { if (all && !all.some(p => p.id !== '.' || p.updated)) tour.start(); }).catch(() => {});
+if (params.has('demo') && params.has('celebrate')) setTimeout(() => board.celebrate(), 2500);
 setInterval(() => { if (state) { ui.render(state, skew); card.render(state, skew); } }, 1000);
 
 // ?perf=1 exposes frame timings for measurement

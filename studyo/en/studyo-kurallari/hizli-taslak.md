@@ -8,7 +8,7 @@ In this stage:
 - Build only the core loop. Use placeholder art and sound. Do not add menus, saves, settings, network or accounts; even for a multiplayer idea, make the single-device version first.
 - Write most of the code yourself; call a specialist only if truly needed. No design document, test suite, cross review or department reports.
 - On design choices, instead of asking, pick the reasonable one, build it and show it; list your assumptions briefly. The user changes them after seeing. Still ask about: engine and technology choice, installing software, anything involving money, hard-to-reverse actions.
-- Verify it runs before showing the draft. In every round say how to run it, what changed and what you want looked at; then wait for feedback and apply requested changes quickly.
+- Verify it runs before showing the draft (for a web game with `/playtest`). In every round say how to run it, what changed and what you want looked at; then wait for feedback and apply requested changes quickly.
 - Write what the user likes, dislikes and decides under "Learned from the draft" in `studio/STATE.md`; the design document comes from there later.
 - Draft code is temporary: write fast but keep it readable. What stays and what is rewritten is assessed separately in pre-production.
 - On a big change of direction, throwing the draft away and starting over is cheap; offer it as an option.

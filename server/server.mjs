@@ -9,6 +9,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createState, apply, snapshot, trackTerm } from './state.mjs';
 import { createTerminals, describeProjects } from './term.mjs';
+import { readBoard, readRecord } from './board.mjs';
 
 const PORT = Number(process.env.STUDIO_OFFICE_PORT || 4517);
 const DIR = process.env.STUDIO_OFFICE_DIR || path.join(os.homedir(), '.claude', 'studyo-ofisi');
@@ -23,7 +24,18 @@ const MODULES = path.join(APP, 'node_modules', '@xterm');
 const VENDOR = Object.fromEntries(['xterm/lib/xterm.mjs', 'xterm/css/xterm.css', 'addon-fit/lib/addon-fit.mjs', 'addon-webgl/lib/addon-webgl.mjs', 'addon-web-links/lib/addon-web-links.mjs', 'addon-unicode11/lib/addon-unicode11.mjs', 'addon-search/lib/addon-search.mjs']
   .map(f => [`/xterm/${path.basename(f)}`, path.join(MODULES, f)]));
 
+// only whether Claude Code's voice typing is on, and how: nothing else of the user's settings leaves the server
+function voiceSetting() {
+  try {
+    const file = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'settings.json');
+    const { voice, voiceEnabled, language } = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return { enabled: voice?.enabled ?? voiceEnabled === true, mode: voice?.mode === 'tap' ? 'tap' : 'hold', language: !!language };
+  } catch { return { enabled: false, mode: 'hold' }; }
+}
+
 fs.mkdirSync(DIR, { recursive: true });
+// other accounts of this computer have no business in here (Windows profiles are already private)
+if (process.platform !== 'win32') fs.chmodSync(DIR, 0o700);
 // A new key every run. It reaches the file only once the port is really ours, so whoever else
 // holds the port can at most receive a dead key.
 const KEY = randomBytes(24).toString('hex');
@@ -62,8 +74,11 @@ const broadcast = text => push(clients, text);
 // Terminal output goes only to streams that showed the key.
 const streams = new Set();
 const line = (id, data) => `${JSON.stringify({ id, data })}\n`;
+// numbers of sessions that ended with the last run
+fs.rmSync(path.join(DIR, 'usage'), { recursive: true, force: true });
 const terminals = createTerminals({
   root: ROOT,
+  office: DIR,
   onData: (id, data) => push(streams, line(id, data)),
   onChange: () => broadcast(termList()),
 });
@@ -73,6 +88,7 @@ readNew();
 setInterval(() => {
   try {
     const changed = readNew();
+    if (beat % 4 === 0) terminals.readUsage();
     if (changed || ++beat >= 12) { beat = 0; broadcast(office()); }
   } catch (e) { console.error(e); }
 }, 400);
@@ -129,6 +145,7 @@ http.createServer((req, res) => {
   try { route(req, res); }
   catch { if (!res.headersSent) res.writeHead(400); res.end(); }
 }).listen(PORT, '127.0.0.1', () => {
+  fs.rmSync(KEY_FILE, { force: true }); // the mode only applies to a new file
   fs.writeFileSync(KEY_FILE, KEY, { mode: 0o600 });
   // Sessions live in this process: log an unexpected error instead of ending them all.
   process.on('uncaughtException', e => console.error(e));
@@ -152,6 +169,13 @@ function route(req, res) {
   }
   if (url.pathname === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }).end('studyo-ofisi'); return; }
   if (url.pathname === '/api/projects') return allowed(req) ? json(res, 200, describeProjects(ROOT)) : json(res, 403, { error: 'key' });
+  if (url.pathname === '/api/voice') return allowed(req) ? json(res, 200, voiceSetting()) : json(res, 403, { error: 'key' });
+  if (url.pathname === '/api/board') return allowed(req) ? json(res, 200, readBoard(ROOT, url.searchParams.get('project'))) : json(res, 403, { error: 'key' });
+  if (url.pathname === '/api/board/record') {
+    if (!allowed(req)) return json(res, 403, { error: 'key' });
+    const q = url.searchParams, record = readRecord(ROOT, q.get('project'), q.get('kind'), q.get('name'));
+    return record ? json(res, 200, record) : json(res, 404, { error: 'unknown' });
+  }
   if (url.pathname === '/api/term/stream') {
     if (!allowed(req)) return json(res, 403, { error: 'key' });
     res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
