@@ -1,0 +1,36 @@
+// Scripted sample activity for previewing the office without a running session (?demo=1).
+import { L } from './i18n.js';
+import { ROLES } from './roster.js';
+
+export function startDemo(emit) {
+  const script = [
+    ['main', 'working', 'team', L('Ekibi yönlendiriyor', 'Directing the team')], ['gameplay-programmer', 'working', 'code', L('Kod yazıyor', 'Writing code')],
+    ['qa-lead', 'working', 'run', L('Komut çalıştırıyor', 'Running a command')], ['art-director', 'working', 'read', L('Dosya okuyor', 'Reading a file')],
+    ['security-lead', 'waiting', 'ask', L('Onayını bekliyor', 'Waiting for your approval')], ['web', 'working', 'web', L('Web araştırıyor', 'Researching the web')],
+    ['economy-designer', 'working', 'code', L('Kod yazıyor', 'Writing code')],
+  ];
+  const agents = Object.fromEntries(ROLES.map(r => [r.id, { mode: 'idle', kind: 'idle', label: L('Hazır', 'Ready'), count: 0, doneAt: 0 }]));
+  const feed = [];
+  let id = 0;
+  const set = ([role, mode, kind, label]) => {
+    agents[role] = { ...agents[role], mode, kind, label, count: 1, doneAt: 0, since: Date.now() - 95000 };
+    feed.unshift({ id: ++id, t: Date.now(), role, who: ROLES.find(r => r.id === role).name, text: label });
+    feed.length = Math.min(feed.length, 14);
+  };
+  const send = () => emit({ now: Date.now(), project: L('Örnek Oyun', 'Sample Game'), stage: L('2 Dikey kesit', '2 Vertical slice'), sessions: 1, agents, feed });
+  const past = {
+    'art-director': [[L('Dosya okuyor', 'Reading a file'), 'art-guide.md'], [L('Kod yazıyor', 'Writing code'), 'lighting.js'], [L('Komut çalıştırıyor', 'Running a command'), L('Yeni sahnenin görüntüsünü al', 'Screenshot the new scene')], [L('Görev aldı', 'Got a task'), L('Ofis görsellerini incele', 'Review the office visuals')]],
+    'gameplay-programmer': [[L('Kod yazıyor', 'Writing code'), 'player-controller.ts'], [L('Komut çalıştırıyor', 'Running a command'), L('Birim testlerini çalıştır', 'Run unit tests')], [L('Kodda arıyor', 'Searching the code'), 'spawnEnemy']],
+  };
+  script.forEach(set);
+  for (const [role, list] of Object.entries(past)) Object.assign(agents[role], { recent: list.map(([text, detail], i) => ({ t: Date.now() - i * 240000, text, detail })), finished: 3, task: list.at(-1)[1] });
+  send();
+  let i = 0;
+  setInterval(() => {
+    const [role, , kind, label] = script[++i % script.length];
+    const on = agents[role].mode !== 'idle';
+    if (on) { agents[role] = { ...agents[role], mode: 'idle', kind: 'idle', label: L('Hazır', 'Ready'), count: 0, doneAt: Date.now() }; }
+    else set([role, role === 'security-lead' ? 'waiting' : 'working', kind, label]);
+    send();
+  }, 7000);
+}

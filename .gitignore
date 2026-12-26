@@ -1,0 +1,4 @@
+assets/_incoming/
+*.log
+*.bak*
+node_modules/

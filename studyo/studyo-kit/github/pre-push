@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Studio pre-push guard (kit: ~/.claude/studyo-kit/github/pre-push). NEVER bypass with --no-verify.
+# Blocks a push when the pushed commits (or the branch name) contain: a reference game name (_private/referans-adlari.txt,
+# one name per line; "Name => Label" lines use the part before "=>"), a _private/ path, a secret file name or a secret pattern.
+# Only the main (or legacy master) branch may be pushed. Checks: branch name, commit messages, file names, added text lines, binary content.
+ROOT=$(git rev-parse --show-toplevel) || exit 1
+NAMES_FILE="$ROOT/_private/referans-adlari.txt"
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+if [ ! -f "$NAMES_FILE" ]; then
+	echo "[pre-push] BLOCKED: $NAMES_FILE missing (create it; empty file = no reference games)." >&2; exit 1
+fi
+sed 's/\r$//; s/[[:space:]]*=>.*$//; s/^[[:space:]]*//; s/[[:space:]]*$//' "$NAMES_FILE" | grep -v '^$' | grep -v '^#' > "$TMP/names"
+SECRET_FILES='(^|/)(\.env[^/]*|google-services\.json|keystore\.properties|[^/]*\.(keystore|jks|p12|pem|pfx)|[^/]*service-account[^/]*\.json|[^/]*-credentials\.json)$'
+# 3940256099942544 = Google public AdMob test ids (allowed below)
+SECRET_TEXT='-----BEGIN ([A-Z]+ )?PRIVATE KEY-----|AIza[0-9A-Za-z_-]{35}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|ca-app-pub-[0-9]{16}[~/][0-9]{10}'
+BAD=0; : > "$TMP/report"
+say() { echo "  - $*" >> "$TMP/report"; BAD=1; }
+has_name() { [ -s "$TMP/names" ] && grep -qiFf "$TMP/names"; }   # stdin -> status
+ZERO=0000000000000000000000000000000000000000
+while read -r lref lsha rref rsha; do
+	[ -z "$lref" ] && continue
+	[ "$lsha" = "$ZERO" ] && continue                               # branch deletion
+	case "$rref" in refs/heads/main|refs/heads/master) ;; *) say "only main/master may be pushed (target: $rref)"; continue ;; esac
+	echo "$rref" | has_name && say "branch name contains a reference name: $rref"
+	if [ "$rsha" = "$ZERO" ]; then RANGE=$(git rev-list "$lsha" --not --remotes); else RANGE=$(git rev-list "$rsha..$lsha"); fi
+	for c in $RANGE; do
+		git log -1 --format=%B "$c" | has_name && say "commit message $c contains a reference name"
+		git diff-tree -r --root --no-commit-id --name-only "$c" > "$TMP/files"
+		while IFS= read -r f; do
+			case "$f" in _private/*) say "_private path in commit $c: $f" ;; esac
+			echo "$f" | grep -qiE "$SECRET_FILES" && say "secret file name in commit $c: $f"
+			echo "$f" | has_name && say "reference name in file name ($c): $f"
+		done < "$TMP/files"
+		git show --format= -U0 --text "$c" 2>/dev/null | grep -a '^+' | grep -av '^+++' | sed 's/^+//' > "$TMP/added"
+		if [ -s "$TMP/names" ] && grep -aiFf "$TMP/names" "$TMP/added" > "$TMP/hit"; then say "reference name in added lines ($c): $(head -c 120 "$TMP/hit" | head -1)"; fi
+		if grep -aE -e "$SECRET_TEXT" "$TMP/added" | grep -avF "3940256099942544" > "$TMP/hit2" && [ -s "$TMP/hit2" ]; then say "secret pattern in added lines ($c): $(head -c 60 "$TMP/hit2" | head -1)..."; fi
+		# binary / large content of the commit tree (e.g. prompt text embedded in PNG metadata): ONE git grep call, not one per blob
+		if [ -s "$TMP/names" ]; then
+			NF=$(wc -l < "$TMP/files")
+			if [ "$NF" -le 150 ]; then mapfile -t PS < "$TMP/files"; else PS=(); fi
+			if [ ${#PS[@]} -gt 0 ]; then HITS=$(git grep -aliF -f "$TMP/names" "$c" -- "${PS[@]}" 2>/dev/null)
+			else HITS=$(git grep -aliF -f "$TMP/names" "$c" 2>/dev/null); fi
+			[ -n "$HITS" ] && { echo "$HITS" | head -5 | while read -r h; do echo "  - reference name inside file content ($c): ${h#*:}" >> "$TMP/report"; done; touch "$TMP/bad"; }
+		fi
+	done
+done
+[ -f "$TMP/bad" ] && BAD=1
+if [ "$BAD" = 1 ]; then
+	echo "[pre-push] PUSH BLOCKED:" >&2; sort -u "$TMP/report" | head -30 >&2
+	echo "Fix the findings (rules: studyo-kit/github/README.md). Do not use --no-verify." >&2; exit 1
+fi
+exit 0
