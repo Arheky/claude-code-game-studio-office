@@ -14,7 +14,7 @@
 
 [🇬🇧 English](#-english) · [🇹🇷 Türkçe](#-türkçe)
 
-<img src="docs/images/office.jpg" alt="Stüdyo Ofisi: departmanlara ayrılmış 3B ofis / the 3D office with its departments" width="100%">
+<img src="docs/images/demo.gif" alt="Stüdyo Ofisi: departmanlara ayrılmış 3B ofis / the 3D office with its departments" width="100%">
 
 </div>
 
