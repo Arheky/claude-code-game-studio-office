@@ -1,16 +1,18 @@
 <div align="center">
 
-# 🏢 Stüdyo Ofisi · Studio Office
+# 🏢 Claude Code Game Studio · Studio Office
 
-**Claude Code için yapay zekâ oyun stüdyosu, canlı bir 3B ofisin içinde**<br>
-**An AI game studio for Claude Code, living inside a 3D office**
+**An AI game studio for Claude Code, living inside a 3D office**<br>
+**Claude Code için yapay zekâ oyun stüdyosu, canlı bir 3B ofisin içinde**
+
+<sub>Unofficial community project, not affiliated with or endorsed by Anthropic. · Resmi olmayan bir topluluk projesidir; Anthropic ile bağlantısı yoktur.</sub>
 
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&logoColor=white)
 ![Claude Code](https://img.shields.io/badge/Claude%20Code-required-D97757)
 ![License](https://img.shields.io/badge/license-MIT-f5b544)
 
-[🇹🇷 Türkçe](#-türkçe) · [🇬🇧 English](#-english)
+[🇬🇧 English](#-english) · [🇹🇷 Türkçe](#-türkçe)
 
 <img src="docs/images/office.jpg" alt="Stüdyo Ofisi: departmanlara ayrılmış 3B ofis / the 3D office with its departments" width="100%">
 
@@ -80,8 +82,8 @@ Her ajanın nitelikleri ve çalışma biçimi [`studyo/agents/`](studyo/agents) 
 **Gerekenler:** Windows 10 ya da 11 · [Node.js](https://nodejs.org) 22+ · [Claude Code](https://code.claude.com) (kendi aboneliğin ya da API anahtarınla) · Chrome ya da Edge
 
 ```powershell
-git clone https://github.com/Arheky/studyo-ofisi.git
-cd studyo-ofisi
+git clone https://github.com/Arheky/claude-code-game-studio.git
+cd claude-code-game-studio
 powershell -ExecutionPolicy Bypass -File .\kur.ps1
 ```
 
@@ -182,8 +184,8 @@ Each agent's skills and way of working live in [`studyo/en/agents/`](studyo/en/a
 **You need:** Windows 10 or 11 · [Node.js](https://nodejs.org) 22+ · [Claude Code](https://code.claude.com) (with your own subscription or API key) · Chrome or Edge
 
 ```powershell
-git clone https://github.com/Arheky/studyo-ofisi.git
-cd studyo-ofisi
+git clone https://github.com/Arheky/claude-code-game-studio.git
+cd claude-code-game-studio
 powershell -ExecutionPolicy Bypass -File .\kur.ps1
 ```
 
