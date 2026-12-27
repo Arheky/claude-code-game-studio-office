@@ -94,7 +94,7 @@ export function createPhone({ demo, api, key, fail, paste }) {
       const item = document.createElement('li'), b = document.createElement('button');
       b.type = 'button';
       b.dataset.name = f.name;
-      b.textContent = `${f.kind === 'shot' ? '🖼' : '🎬'} ${when(f)}`;
+      b.textContent = `${f.kind === 'shot' ? L('Görüntü', 'Picture') : L('Video', 'Video')} ${when(f)}`;
       b.onclick = () => pick(f);
       item.append(b);
       return item;
@@ -139,7 +139,7 @@ export function createPhone({ demo, api, key, fail, paste }) {
   $('device-close').onclick = () => $('device').close();
   $('mirror-close').onclick = () => $('mirror').close();
   $('b-mirror').onclick = () => {
-    if (demo) return fail(L('Bu demo: gerçek oturumda bu düğme USB ile bağlı Android telefonun panelini açar.', 'This is the demo: in a real session this button opens the panel for the Android phone on USB.'));
+    if (demo) return fail(L('Bu demo: gerçek oturumda bu düğme USB ile bağlı Android telefonun panelini açar.', 'This is the demo: in a real session this button opens the panel for the Android phone on USB.'), true);
     hideShown();
     $('device-status').textContent = L('Telefona bakılıyor…', 'Looking for the phone…');
     for (const id of ['device-view', 'device-control', 'device-shot', 'device-record']) $(id).disabled = true;

@@ -8,10 +8,17 @@ import os from 'node:os';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createState, apply, snapshot, trackTerm } from './state.mjs';
-import { createTerminals, describeProjects } from './term.mjs';
+import { createTerminals, describeProjects, listProjects } from './term.mjs';
+import { addIdea, readIdeas } from './ideas.mjs';
+import { addFinding, findingImage, readFindings, setStatus } from './findings.mjs';
+import { createHistory } from './history.mjs';
+import { createJournal } from './journal.mjs';
 import { readBoard, readRecord } from './board.mjs';
 import { createMirror } from './mirror.mjs';
 import { createPhone } from './phone.mjs';
+import { cleanCommand, createPlay, suggest, scriptOf } from './play.mjs';
+import { createUpdates } from './updates.mjs';
+import { createAlbum } from './album.mjs';
 
 const PORT = Number(process.env.STUDIO_OFFICE_PORT || 4517);
 const DIR = process.env.STUDIO_OFFICE_DIR || path.join(os.homedir(), '.claude', 'studyo-ofisi');
@@ -82,8 +89,16 @@ const terminals = createTerminals({
   root: ROOT,
   office: DIR,
   onData: (id, data) => push(streams, line(id, data)),
-  onChange: () => broadcast(termList()),
+  onChange: () => { journal.observe(terminals.list()); broadcast(termList()); },
 });
+const journal = createJournal();
+const play = createPlay(path.join(DIR, 'play.json'));
+const updates = createUpdates(path.join(DIR, 'updates.json'), JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
+const album = createAlbum(path.join(DIR, 'album'));
+const history = createHistory(path.join(DIR, 'history.json'));
+const measure = () => { for (const t of terminals.list()) history.record(t.id, t.projectId, t.usage); };
+const projectOf = id => listProjects(ROOT).find(p => p.id === id);
+const wanted = id => { const p = projectOf(id); if (!p) throw new Error(L('Proje bulunamadı.', 'Project not found.')); return p; };
 
 const mirrorEvent = () => `event: mirror\ndata: ${JSON.stringify({ open: mirror.open, recording: phone.recording })}\n\n`;
 const mirror = createMirror({ titles: { view: L('Telefon (yalnız izleme)', 'Phone (view only)'), control: L('Telefon (kontrol)', 'Phone (control)') }, onChange: () => broadcast(mirrorEvent()), own: () => phone.pids });
@@ -94,7 +109,7 @@ readNew();
 setInterval(() => {
   try {
     const changed = readNew();
-    if (beat % 4 === 0) terminals.readUsage();
+    if (beat % 4 === 0) { terminals.readUsage(); measure(); }
     if (changed || ++beat >= 12) { beat = 0; broadcast(office()); }
   } catch (e) { console.error(e); }
 }, 400);
@@ -120,6 +135,47 @@ const ACTIONS = {
   '/api/term/rename': b => terminals.rename(b.id, b.name),
   '/api/drop': b => ({ path: saveDrop(b.name, b.data) }),
   '/api/mirror': b => mirror.toggle(b.control),
+  '/api/idea': b => {
+    const project = listProjects(ROOT).find(p => p.id === b.project);
+    if (!project) throw new Error(L('Proje bulunamadı.', 'Project not found.'));
+    const now = new Date(), date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+    if (!addIdea(project.dir, b.text, { heading: L('Fikir kutusu', 'Idea box'), date })) throw new Error(L('Fikir yazılamadı.', 'The idea could not be written.'));
+    return { ideas: readIdeas(project.dir) };
+  },
+  '/api/finding': b => {
+    const project = wanted(b.project);
+    if (!addFinding(project.dir, b.title, b.note, { heading: L('Test bulguları', 'Test findings'), saw: L('Gördüğüm', 'Saw') })) throw new Error(L('Bulgu yazılamadı.', 'The finding could not be written.'));
+    return { findings: readFindings(project.dir) };
+  },
+  '/api/finding/status': b => {
+    const project = wanted(b.project);
+    if (!setStatus(project.dir, b.index, b.title, b.status)) throw new Error(L('Dosya değişmiş, listeyi yeniden aç.', 'The file has changed, open the list again.'));
+    return { findings: readFindings(project.dir) };
+  },
+  '/api/updates': b => updates.set(b.on === true),
+  '/api/play': b => {
+    const project = wanted(b.project), command = cleanCommand(b.command);
+    if (!command) throw new Error(L('Başlatma komutunu tek satır olarak yaz.', 'Write the start command as one line.'));
+    play.set(project.id, command, scriptOf(project.dir, command));
+    // one running copy per project: the last one is closed before the new one starts
+    for (const t of terminals.list()) if (t.play === project.id) terminals.close(t.id);
+    const { id } = terminals.open({ projectId: project.id, plain: true }, true);
+    terminals.write(id, command + '\r');
+    return { id };
+  },
+  '/api/album': async b => {
+    const project = wanted(b.project);
+    let png;
+    if (b.phone) {
+      const shot = await phone.shot();
+      if (shot.state !== 'shot') throw new Error(L('Telefondan görüntü alınamadı. Telefon panelinden bağlantıyı denetle.', 'No picture from the phone. Check the connection in the phone panel.'));
+      png = fs.readFileSync(shot.path);
+    } else png = Buffer.from(String(b.png ?? ''), 'base64');
+    if (album.full(project.id)) throw new Error(L('Albüm dolu. Yer açmak için eski görüntülerden sil.', 'The album is full. Delete old pictures to make room.'));
+    if (!album.add(project.id, png, b.note)) throw new Error(L('Görüntü eklenemedi.', 'The picture could not be added.'));
+    return { pictures: album.list(project.id) };
+  },
+  '/api/album/remove': b => ({ removed: album.remove(wanted(b.project).id, b.name) }),
   '/api/phone/shot': () => phone.shot(),
   '/api/phone/record': b => phone.record(b.on === true),
   '/api/phone/path': b => ({ path: phone.fileOf(b.name) }),
@@ -145,7 +201,7 @@ async function post(req, res, url) {
   if (!allowed(req)) return json(res, 403, { error: L('Ofisi masaüstündeki kısayoldan aç.', 'Open the office from the desktop shortcut.') });
   const action = ACTIONS[url.pathname];
   if (!action) return json(res, 404, { error: 'unknown' });
-  try { return json(res, 200, await action(await readBody(req, url.pathname === '/api/drop' ? 30_000_000 : undefined)) ?? {}); }
+  try { return json(res, 200, await action(await readBody(req, url.pathname === '/api/drop' ? 30_000_000 : url.pathname === '/api/album' ? 17_000_000 : undefined)) ?? {}); }
   catch (e) { return json(res, 400, { error: e.message }); }
 }
 
@@ -162,6 +218,8 @@ http.createServer((req, res) => {
   console.log(`Studio office on http://127.0.0.1:${PORT}`);
 })
   .on('error', e => { if (e.code === 'EADDRINUSE') process.exit(0); throw e; });
+
+const withUsage = data => (data.board ? { ...data, board: { ...data.board, usage: history.summary(7) } } : data);
 
 function route(req, res) {
   const url = new URL(req.url, 'http://127.0.0.1');
@@ -180,8 +238,63 @@ function route(req, res) {
   }
   if (url.pathname === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }).end('studyo-ofisi'); return; }
   if (url.pathname === '/api/projects') return allowed(req) ? json(res, 200, describeProjects(ROOT)) : json(res, 403, { error: 'key' });
+  if (url.pathname === '/api/ideas') {
+    if (!allowed(req)) return json(res, 403, { error: 'key' });
+    const project = listProjects(ROOT).find(p => p.id === url.searchParams.get('project'));
+    return json(res, 200, { ideas: project ? readIdeas(project.dir) : [] });
+  }
+  if (url.pathname === '/api/findings') {
+    if (!allowed(req)) return json(res, 403, { error: 'key' });
+    const project = projectOf(url.searchParams.get('project'));
+    return json(res, 200, { findings: project ? readFindings(project.dir) : [] });
+  }
+  if (url.pathname === '/api/finding/image') {
+    if (!allowed(req)) return json(res, 403, { error: 'key' });
+    const project = projectOf(url.searchParams.get('project'));
+    const file = project && findingImage(project.dir, url.searchParams.get('path'));
+    if (!file) return json(res, 404, { error: 'unknown' });
+    res.writeHead(200, { 'Content-Type': file.endsWith('.png') ? 'image/png' : 'image/jpeg', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
+    return;
+  }
+  if (url.pathname === '/api/updates') {
+    if (!allowed(req)) return json(res, 403, { error: 'key' });
+    updates.status().then(s => json(res, 200, s), () => json(res, 500, {}));
+    return;
+  }
+  if (url.pathname === '/api/play') {
+    if (!allowed(req)) return json(res, 403, { error: 'key' });
+    const project = projectOf(url.searchParams.get('project'));
+    if (!project) return json(res, 200, { command: '', suggested: '', script: '', changed: false });
+    const command = play.get(project.id), suggested = suggest(project.dir);
+    const script = scriptOf(project.dir, command || suggested).slice(0, 200);
+    return json(res, 200, { command, suggested, script, changed: play.changed(project.id, project.dir) });
+  }
+  if (url.pathname === '/api/album') {
+    if (!allowed(req)) return json(res, 403, { error: 'key' });
+    const project = projectOf(url.searchParams.get('project'));
+    return json(res, 200, { pictures: project ? album.list(project.id) : [] });
+  }
+  if (url.pathname === '/api/album/file') {
+    if (!allowed(req)) return json(res, 403, { error: 'key' });
+    const project = projectOf(url.searchParams.get('project'));
+    const file = project && album.fileOf(project.id, url.searchParams.get('name'));
+    if (!file) return json(res, 404, { error: 'unknown' });
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
+    return;
+  }
+  if (url.pathname === '/api/away') {
+    if (!allowed(req)) return json(res, 403, { error: 'key' });
+    const events = journal.since(Number(url.searchParams.get('since')) || 0);
+    const findings = [...new Set(events.map(e => e.project))].map(id => {
+      const project = projectOf(id);
+      return { project: id, name: project?.name ?? id, open: project ? readFindings(project.dir).filter(f => f.status === 'open').length : 0 };
+    }).filter(f => f.open);
+    return json(res, 200, { events: events.slice(-12), findings, waiting: terminals.list().filter(t => !t.exited && t.status === 'waiting').map(t => ({ id: t.id, name: t.name })) });
+  }
   if (url.pathname === '/api/voice') return allowed(req) ? json(res, 200, voiceSetting()) : json(res, 403, { error: 'key' });
-  if (url.pathname === '/api/board') return allowed(req) ? json(res, 200, readBoard(ROOT, url.searchParams.get('project'))) : json(res, 403, { error: 'key' });
+  if (url.pathname === '/api/board') return allowed(req) ? json(res, 200, withUsage(readBoard(ROOT, url.searchParams.get('project')))) : json(res, 403, { error: 'key' });
   if (url.pathname === '/api/board/record') {
     if (!allowed(req)) return json(res, 403, { error: 'key' });
     const q = url.searchParams, record = readRecord(ROOT, q.get('project'), q.get('kind'), q.get('name'));

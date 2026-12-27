@@ -17,7 +17,18 @@ import { lightScene, GRADE } from './lighting.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { ROLES } from './roster.js';
 import { createBoard } from './board.js';
+import { createIdeas } from './ideas.js';
+import { createQueue } from './queue.js';
+import { createFindings } from './findings.js';
+import { createAway } from './away.js';
+import { createReport } from './report.js';
+import { createPlay } from './play.js';
+import { createAlbum } from './album.js';
+import { createLimitWarning } from './limits.js';
 import { createTour } from './tour.js';
+import { createUpdateNotice } from './updates.js';
+import { createGuide } from './guide.js';
+import { createSessionBar, viewOf } from './sessions.js';
 import { createAlerts, soundOn, setSound } from './sound.js';
 
 const params = new URLSearchParams(location.search);
@@ -70,7 +81,7 @@ function overview() {
     if (BOUNDS.every(c => {
       corner.fromArray(c).project(probe);
       const x = (corner.x + 1) / 2 * innerWidth, y = (1 - corner.y) / 2 * innerHeight;
-      return x > 8 && x < freeW - 8 && y > 66 && y < innerHeight - 56;
+      return x > 8 && x < freeW - 8 && y > (document.body.classList.contains('multi') ? 108 : 66) && y < innerHeight - 56;
     })) break;
   }
   goal.pos.copy(goal.target).addScaledVector(VIEW_DIR, dist);
@@ -104,7 +115,7 @@ function step(by) {
 }
 function setFollow(on) { follow = on; document.getElementById('b-follow').setAttribute('aria-pressed', on); if (on && state) autoFollow(); }
 function autoFollow() {
-  const a = state.agents;
+  const a = shown.agents;
   const pick = ROLES.find(r => a[r.id].mode === 'waiting') || ROLES.find(r => r.id !== 'main' && a[r.id].mode === 'working') || (a.main.mode === 'working' && ROLES[0]);
   if ((pick?.id || null) !== focus) select(pick ? pick.id : null);
 }
@@ -177,30 +188,54 @@ camera.position.copy(goal.pos); controls.target.copy(goal.target);
 
 let state = null, skew = 0, board = null, pending = 0;
 const alerts = createAlerts();
+const limits = createLimitWarning();
 const todos = createTodos();
-const drawWall = () => state && office.board.draw(state.project, state.stage, Object.values(state.agents).filter(a => a.mode === 'working').length, pending, state.todos);
+const drawWall = () => shown && office.board.draw(shown.project, shown.stage, Object.values(shown.agents).filter(a => a.mode === 'working').length, pending, shown.todos);
+// one studio for every session; `only` narrows it to one of them
+let shown = null, full = null, only = '', report = null;
+const bar = createSessionBar({ pick: sid => { only = sid; const term = full?.sessions.find(s => s.sid === sid)?.term; if (term) workspace.show(term); refresh(); } });
+function refresh() {
+  if (!state) return;
+  const tabs = params.has('demo') ? null : workspace?.tabs() ?? null;
+  full = viewOf(state, '', tabs);
+  if (full.sessions.length < 2) only = '';
+  shown = viewOf(state, only, tabs);
+  only = shown.only;
+  const moved = bar.render(full, only);
+  ui.render(shown, skew, full);
+  card?.render(shown, skew);
+  drawWall();
+  todos(shown.todos);
+  report?.(shown.reports ?? [], skew);
+  workspace?.paint(full.sessions.length > 1 ? Object.fromEntries(full.sessions.filter(s => s.term).map(s => [s.term, s.color])) : {});
+  if (moved) resize();
+  if (follow) autoFollow();
+}
+// the user picked a terminal tab: show that job. Other tab changes only move the view if it was already narrowed.
+function onTab(term, chosen) {
+  const session = full?.sessions.find(s => s.term === term);
+  if (chosen ? full?.sessions.length > 1 : only) only = session?.sid ?? '';
+  refresh();
+}
 function onState(s) {
   state = s; skew = Date.now() - s.now;
-  ui.render(s, skew);
-  card?.render(s, skew);
-  drawWall();
-  alerts(s);
-  todos(s.todos);
-  board?.follow(s.project);
-  if (follow) autoFollow();
+  refresh();
+  alerts(full);
+  board?.follow(shown.project);
 }
 
 const models = await loadModels();
 const sitters = ROLES.map((r, i) => ({ id: r.id, color: r.color, sitter: new Sitter(models, r.id, office.desks[r.id], i * 1.73) }));
 
-workspace = createTerminalWorkspace({ demo: params.has('demo'), onLayout: () => { resize(); wake(); } });
+workspace = createTerminalWorkspace({ demo: params.has('demo'), onLayout: () => { resize(); wake(); }, onTab, onTabs: () => { refresh(); limits(workspace?.tabs() ?? []); } });
 card = createCard({ photo: id => portrait(models, id), workspace: () => workspace, onClose: () => { setFollow(false); select(null); }, onStep: step, demo: params.has('demo') });
-if (state) card.render(state, skew);
+refresh();
 resize();
 document.getElementById('attend').onclick = () => {
   if (workspace.attend()) return;
   // no tab of ours is asking: show who waits, and say where to answer
-  const role = ROLES.find(r => state?.agents[r.id].mode === 'waiting');
+  only = ''; refresh();
+  const role = ROLES.find(r => shown?.agents[r.id].mode === 'waiting');
   if (!role) return;
   if (workspace.layout === 'terminal') document.querySelector('[data-layout=split]').click();
   setFollow(false); select(role.id, true); card.explain();
@@ -209,12 +244,36 @@ for (const r of ROLES) ui.tags[r.id].tag.firstChild.onclick = () => { setFollow(
 board = createBoard({ demo: params.has('demo'), key: () => workspace.key(), give: (text, project) => workspace.give(text, project), onData: b => { pending = b?.decisions.length ?? 0; document.getElementById('b-board').dataset.count = pending || ''; drawWall(); wake(); } });
 const openBoard = () => board.open();
 document.getElementById('b-board').onclick = openBoard;
+const queue = createQueue({ demo: params.has('demo'), session: () => workspace.session(), give: (text, project) => workspace.give(text, project) });
+const findings = createFindings({ demo: params.has('demo'), key: () => workspace.key(), give: (text, project) => workspace.give(text, project), current: () => workspace.project(), queue });
+createAway({ demo: params.has('demo'), key: () => workspace.key(), go: id => workspace.show(id), onOff: text => workspace.say(text) });
+const projectOfTab = term => workspace.tabs().find(t => t.id === term)?.projectId ?? '';
+// the new tab arrives with the next list from the server
+const openTab = async id => { for (let i = 0; i < 40 && !workspace.tabs().some(t => t.id === id); i++) await new Promise(r => setTimeout(r, 100)); workspace.pick(id); };
+const play = createPlay({ demo: params.has('demo'), key: () => workspace.key(), current: () => workspace.project(), open: openTab });
+const album = createAlbum({ demo: params.has('demo'), key: () => workspace.key(), current: () => workspace.project() });
+createUpdateNotice({ demo: params.has('demo'), key: () => workspace.key() });
+document.getElementById('b-play').onclick = () => play.show();
+document.getElementById('b-album').onclick = () => album.open();
+report = createReport({ go: term => workspace.pick(term), addFinding: term => { if (term) workspace.pick(term); findings.open(); }, playGame: term => play.now(projectOfTab(term)).catch(e => workspace.say(e.message)), playHint: term => play.peek(projectOfTab(term)) });
+refresh();
+document.getElementById('b-finding').onclick = () => findings.open();
+addEventListener('keydown', e => {
+  if (e.code !== 'KeyT' || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.('#dock, dialog, input, textarea')) return;
+  e.preventDefault(); findings.open();
+});
+const ideas = createIdeas({ queue, demo: params.has('demo'), key: () => workspace.key(), give: (text, project) => workspace.give(text, project), current: () => workspace.project() });
+document.getElementById('b-idea').onclick = () => ideas.open();
+addEventListener('keydown', e => {
+  if (e.code !== 'KeyI' || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.('#dock, dialog, input, textarea')) return;
+  e.preventDefault(); ideas.open();
+});
 addEventListener('keydown', e => {
   if (e.code !== 'KeyP' || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.('#dock, dialog, input, textarea')) return;
   e.preventDefault(); openBoard();
 });
 const soundButton = document.getElementById('b-sound');
-const showSound = () => { soundButton.setAttribute('aria-pressed', soundOn()); soundButton.textContent = soundOn() ? '🔔' : '🔕'; };
+const showSound = () => { soundButton.setAttribute('aria-pressed', soundOn()); };
 soundButton.onclick = () => { setSound(!soundOn()); showSound(); };
 showSound();
 // arrive with a gentle glide from further out
@@ -235,13 +294,18 @@ if (params.has('demo')) {
 }
 if (params.get('focus') in office.desks) select(params.get('focus'), true);
 if (params.has('board')) openBoard();
-const tour = createTour();
+const tour = createTour(), guide = createGuide();
+document.getElementById('help-guide').onclick = () => { document.getElementById('help').close(); guide.start(); };
+addEventListener('keydown', e => {
+  if (e.key !== '?' || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.('#dock, dialog, input, textarea, #tour')) return;
+  e.preventDefault(); guide.start();
+});
 document.getElementById('help-tour').onclick = () => { document.getElementById('help').close(); tour.start(); };
-// only someone with no game yet, or who asks for it in the address
+// the first visit, or whoever asks for it in the address
 if (params.has('tour')) tour.start();
-else if (!params.has('demo') && !tour.seen()) fetch('/api/projects', { headers: { 'x-office-key': workspace.key() } }).then(r => r.ok ? r.json() : null).then(all => { if (all && !all.some(p => p.id !== '.' || p.updated)) tour.start(); }).catch(() => {});
+else if (!params.has('demo') && !tour.seen()) setTimeout(() => tour.start(), 1500);
 if (params.has('demo') && params.has('celebrate')) setTimeout(() => board.celebrate(), 2500);
-setInterval(() => { if (state) { ui.render(state, skew); card.render(state, skew); } }, 1000);
+setInterval(() => { if (shown) { ui.render(shown, skew, full); card.render(shown, skew); } }, 1000);
 
 // ?perf=1 exposes frame timings for measurement
 const perf = params.has('perf') ? (window.__perf = { cpu: [], gap: [], calls: 0, tris: 0, camera, controls, renderer }) : null;

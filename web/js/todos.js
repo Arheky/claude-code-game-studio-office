@@ -16,7 +16,7 @@ export function createTodos() {
     const head = el('button', 'todos-head');
     head.type = 'button';
     head.setAttribute('aria-expanded', open);
-    head.append(el('b', '', L('Görevler', 'Tasks')), el('span', '', `${todos.done}/${todos.total}`), el('i', '', open ? '▾' : '▸'));
+    head.append(el('b', '', [L('Görevler', 'Tasks'), todos.of].filter(Boolean).join(' · ')), el('span', '', `${todos.done}/${todos.total}`), el('i', '', open ? '▾' : '▸'));
     head.onclick = () => { open = !open; localStorage.setItem('office-todos', open ? 'open' : 'closed'); render(todos); };
     const bar = el('div', 'todos-bar'), fill = el('i');
     fill.style.width = `${Math.round(todos.done / todos.total * 100)}%`;

@@ -12,3 +12,6 @@ Kullanıcının notu: $ARGUMENTS
 3. Koştur: `node "$HOME/.claude/studyo-araclar/denetle.mjs" <klasör> --steps studio/playtest/steps.json`
 4. `studio/playtest/` içindeki **bütün** görüntüleri aç ve oyuncu gözüyle bak: ilk izlenim, okunurluk, taşma, üst üste binme, yer tutucu görünen her şey.
 5. Bulguları düzelt ve yeniden koştur. Kullanıcıya kısa söyle: ne denendi, ne bulundu, ne düzeltildi. Eğlence, ses ve dokunma hissini bu araç ölçmez; bunları kullanıcının denemesi gerektiğini belirt.
+
+## Bulgular
+Bulduğun her sorunu `studio/TEST-FINDINGS.md` dosyasına yaz (biçim: `studyo-kit/ORTAK-KURALLAR.md`, "Test bulguları defteri"); ofis bunları listeler.

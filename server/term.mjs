@@ -88,9 +88,9 @@ export function createTerminals({ root, onData, onChange, office, claude = findP
   const terms = new Map();
   let seq = 0;
 
-  const list = () => [...terms.values()].map(({ id, projectId, name, status, since, exited, claude, usage }) => ({ id, projectId, name, status, since, exited, claude: !!claude, usage }));
+  const list = () => [...terms.values()].map(({ id, projectId, name, status, since, exited, claude, usage, play }) => ({ id, projectId, name, status, since, exited, claude: !!claude, usage, ...(play ? { play } : {}) }));
 
-  function open({ projectId, folder, resume, plain, cols, rows }) {
+  function open({ projectId, folder, resume, plain, cols, rows }, play) {
     if (!claude) throw new Error(L('claude programı bulunamadı.', 'The claude program was not found.'));
     if ([...terms.values()].filter(t => !t.exited).length >= MAX_TERMS) throw new Error(L(`En fazla ${MAX_TERMS} oturum açılır.`, `At most ${MAX_TERMS} sessions can be open.`));
     const project = folder ? newFolder(root, folder) : listProjects(root).find(p => p.id === projectId);
@@ -100,9 +100,10 @@ export function createTerminals({ root, onData, onChange, office, claude = findP
     const child = pty.spawn(program, args, { cwd: project.dir, cols: size(cols, 100), rows: size(rows, 30), env: cleanEnv({ STUDIO_OFFICE_TERM: id, ...(office ? { STUDIO_OFFICE_DIR: office } : {}) }) });
     // Two sessions of one project are told apart by a number.
     const names = new Set([...terms.values()].map(t => t.name));
-    let name = project.name;
-    for (let n = 2; names.has(name); n++) name = `${project.name} ${n}`;
-    const term = { id, projectId: plain ? '' : project.id, name, child, status: 'idle', since: Date.now(), exited: false, buffer: '' };
+    const base = play ? `${project.name} ▶` : project.name;
+    let name = base;
+    for (let n = 2; names.has(name); n++) name = `${base} ${n}`;
+    const term = { id, projectId: plain ? '' : project.id, name, child, status: 'idle', since: Date.now(), exited: false, buffer: '', ...(play ? { play: project.id } : {}) };
     terms.set(id, term);
     child.onData(data => {
       term.buffer = (term.buffer + data).slice(-KEEP);

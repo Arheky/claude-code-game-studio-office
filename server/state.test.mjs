@@ -37,7 +37,7 @@ test('unknown agents use a guest desk, stale and ended sessions disappear', () =
   assert.equal(snapshot(s, 1000 + STALE_MS + 1).agents.helper.mode, 'idle');
   apply(s, ev('PreToolUse', { tool: 'Edit' }));
   apply(s, ev('SessionEnd'));
-  assert.equal(snapshot(s, 1000).sessions, 0);
+  assert.deepEqual(snapshot(s, 1000).sessions, []);
 });
 
 test('a stray SubagentStop does not mark the director as finished', () => {

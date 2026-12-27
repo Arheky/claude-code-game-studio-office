@@ -195,6 +195,19 @@ export function createBoard({ demo, key, give, onData }) {
       card(L('Kabul edilen riskler', 'Accepted risks'), b.accepted.length, list(b.accepted, r => [el('span', '', r.text), el('small', '', r.level)], L('Kabul edilen risk yok.', 'None accepted.'))),
       card(L('Yayınlar', 'Releases'), b.releases.length, list(b.releases.slice(0, 5), r => [el('span', '', `${r.name}${r.code ? ` (${r.code})` : ''}`), el('small', '', [r.date, r.track].filter(Boolean).join(' · '))], L('Henüz yayın yok.', 'Nothing released yet.'))),
       money,
+      card(L('Kullanım, 7 gün (tahmini API karşılığı)', 'Usage, 7 days (API-price estimate)'), 0, list((b.usage ?? []).slice(0, 6), u => {
+        const hours = u.ms / 3600000, time = hours >= 1 ? L(`${hours.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} sa`, `${hours.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} h`) : L(`${Math.round(u.ms / 60000)} dk`, `${Math.round(u.ms / 60000)} min`);
+        const name = el('span', u.project === b.id ? 'mine' : '', u.project === '.' ? L('Stüdyo ana klasörü', 'Studio home folder') : u.project);
+        return [name, el('small', '', `≈ $${u.cost.toFixed(2)} · ${time} · ${u.sessions} ${L('oturum', u.sessions === 1 ? 'session' : 'sessions')}`)];
+      }, L('Ofisten açılan oturumlar çalıştıkça dolar.', 'Fills as sessions opened from the office work.'))),
+      card(L('Fikir kutusu', 'Idea box'), b.ideas?.length ?? 0, list(b.ideas ?? [], idea => {
+        const button = el('button', 'ask', L('Konuş', 'Discuss'));
+        button.type = 'button';
+        button.onclick = () => type(L(`Fikir kutusundaki şu fikri konuşalım, etkisini ve önerini söyle: ${idea}`, `Let's discuss this idea from the idea box, tell me its impact and your recommendation: ${idea}`));
+        const [, words, date] = idea.match(/^(.*?)\s*\((\d{4}-\d{2}-\d{2})\)$/s) ?? [null, idea, ''];
+        const text = el('span', '', ''); text.append(el('span', 'clamp', words), el('small', 'when', date)); text.title = idea;
+        return [text, button];
+      }, L('Henüz fikir yok. Alttaki “Fikirler” düğmesiyle ekle.', 'No idea yet. Add one with the “Ideas” button below.'))),
     );
     const records = (title, kind, items, none) => card(title, items.length, list(items, r => {
       const open = el('button', 'open', r.title);

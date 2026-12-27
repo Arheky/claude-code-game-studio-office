@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { listProjects } from './term.mjs';
 import { checklist } from './checklist.mjs';
+import { HEADING, parseIdeas } from './ideas.mjs';
 
 const MAX_FILE = 400_000, MAX_ITEMS = 40, MAX_TEXT = 300;
 
@@ -123,7 +124,10 @@ export function parseState(markdown) {
 // open items only: ticked boxes and crossed out rows are finished work
 export function parseBacklog(markdown) {
   const items = [];
+  let ideas = false; // the idea box has its own list
   for (const line of lines(markdown)) {
+    if (line.startsWith('## ')) ideas = HEADING.test(line);
+    if (ideas) continue;
     const m = line.match(/^(?:[-*]|\d+\.)\s+(?:\[( |x|X)\]\s*)?(.*)$/);
     if (!m || m[1]?.toLowerCase() === 'x' || m[2].startsWith('~~')) continue;
     const text = value(m[2]);
@@ -182,5 +186,5 @@ export function readBoard(root, id) {
   const pick = all.find(p => p.id === id) ?? all[0];
   if (!pick) return { projects, board: null };
   const state = parseState(read(pick.file)), gateReports = listRecords(pick.dir, 'gates');
-  return { projects, board: { id: pick.id, name: pick.name, updated: pick.updated, ...state, checklist: checklist(pick.dir, state.stage, gateReports), backlog: parseBacklog(read(path.join(pick.dir, 'studio', 'BACKLOG.md'))), gateReports, records: listRecords(pick.dir, 'decisions') } };
+  return { projects, board: { id: pick.id, name: pick.name, updated: pick.updated, ...state, checklist: checklist(pick.dir, state.stage, gateReports), backlog: parseBacklog(read(path.join(pick.dir, 'studio', 'BACKLOG.md'))), ideas: parseIdeas(read(path.join(pick.dir, 'studio', 'BACKLOG.md'))), gateReports, records: listRecords(pick.dir, 'decisions') } };
 }

@@ -15,8 +15,8 @@ const data = JSON.parse(fs.readFileSync(settings, 'utf8'));
 const backup = `${settings}.bak-studyo-ofisi`;
 if (!fs.existsSync(backup)) fs.copyFileSync(settings, backup); // keep the first, pre-office copy
 data.hooks ??= {};
-// by exact path, or by the usual folder name so that a moved copy is cleaned up too
-const ours = h => h.args?.some(a => String(a) === script || /studyo-ofisi\/hooks\/(log|approve)\.mjs$/.test(String(a)));
+// by exact path, or by the usual folder names (a git clone or an unpacked ZIP) so that a moved copy is cleaned up too
+const ours = h => h.args?.some(a => String(a) === script || /(studyo-ofisi|claude-code-game-studio-office[^/]*)\/hooks\/(log|approve)\.mjs$/.test(String(a).replaceAll('\\', '/')));
 
 for (const ev of EVENTS) {
   const groups = (data.hooks[ev] ?? []).map(g => ({ ...g, hooks: g.hooks.filter(h => !ours(h)) })).filter(g => g.hooks.length);

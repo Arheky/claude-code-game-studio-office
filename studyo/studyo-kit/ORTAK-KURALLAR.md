@@ -34,3 +34,16 @@ Uzman ajanlara ana `CLAUDE.md` yüklenmez; bu dosya onların da uyması gereken 
 
 ## Depo ve yayın
 - Oyun depoları private önerilir; yasal sayfalar kullanıcının seçtiği barındırmada yayınlanır. Push her zaman sorulur.
+
+## Test bulguları defteri
+Oyunu denerken gördüğün her sorunu `studio/TEST-FINDINGS.md` dosyasının sonuna ekle; konuşma bitince kaybolmasın. Biçim:
+
+```
+## [ ] Kısa başlık
+- Yaptım: hangi adımlar
+- Beklenen: ne olmalıydı
+- Gördüğüm: ne oldu
+- Önce: findings/2026-01-02-kisa-ad.png
+```
+
+Görüntüler `studio/findings/` altında; yalnız **kendi oyunumuzun** ekranı (referans oyun görüntüsü depoya girmez). Düzeltince aynı ekranı yeniden al, `- Sonra: findings/...` satırını ekle ve `[ ]` işaretini `[x]` yap; ertelenen `[-]` olur. Başlığı değiştirme.

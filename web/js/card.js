@@ -25,6 +25,9 @@ export function createCard({ photo, workspace, onClose, onStep, demo }) {
   $('card-give').onclick = () => give(BRIEFS[id][1][picked]?.[1] ?? '');
   $('card-own').onclick = () => give('');
   function attend() {
+    // the tab that asked for this very specialist, not just any tab that is asking
+    const asking = state?.agents[id]?.jobs?.find(j => j.mode === 'waiting' && j.term);
+    if (asking) { workspace().show(asking.term); return note(''); }
     if (workspace().attend()) return note('');
     note(demo
       ? L('Bu demo: gerçek oturumda bu düğme seni onay sorusunun olduğu sekmeye götürür.', 'This is the demo: in a real session this takes you to the tab that is asking.')
@@ -43,6 +46,15 @@ export function createCard({ photo, workspace, onClose, onStep, demo }) {
     $('card-task').hidden = !a.task;
     $('card-task-text').textContent = a.task || '';
     $('card-attend').hidden = a.mode !== 'waiting';
+    const jobs = state.sessions.length > 1 ? a.jobs ?? [] : [];
+    $('card-jobs').hidden = !jobs.length;
+    $('card-jobs').replaceChildren(...jobs.map(j => {
+      const li = el('li'), row = el(j.term ? 'button' : 'div', `job ${j.mode}`);
+      row.style.setProperty('--s', j.color);
+      row.append(el('u'), el('b', '', j.name), el('small', '', `${j.label} · ${span(now - j.since)}`));
+      if (j.term) { row.type = 'button'; row.onclick = () => workspace().pick(j.term); row.title = L('Bu oturumun terminaline git', 'Go to this session’s terminal'); }
+      li.append(row); return li;
+    }));
     // a server started before this feature sends no history: fall back to the shared feed
     const recent = a.recent || state.feed.filter(f => f.role === id);
     const key = id + recent.map(f => f.t).join();

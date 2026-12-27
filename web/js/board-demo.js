@@ -43,6 +43,8 @@ export function demoBoard() {
           { status: 'unmet', text: L('Açık S1 ya da S2 hata yok', 'No open S1 or S2 bug'), proof: L('1 açık S2: kayıt ekranı', '1 open S2: save screen') },
         ],
       },
+      usage: [{ project: 'OrnekOyun', cost: 4.2, ms: 7200000, sessions: 3 }, { project: '.', cost: 0.8, ms: 1500000, sessions: 1 }],
+      ideas: [L('Bölüm sonunda ödül sandığı olsun (2026-10-02)', 'A reward chest at the end of a level (2026-10-02)'), L('Ana ekrana günlük görev düğmesi (2026-10-01)', 'A daily quest button on the home screen (2026-10-01)')],
       backlog: { count: 14, top: [L('Bölüm seçme ekranı', 'Level select screen'), L('Erişilebilirlik: renk körü modu', 'Accessibility: colour blind mode'), L('Mağaza görselleri', 'Store screenshots')] },
     },
   };

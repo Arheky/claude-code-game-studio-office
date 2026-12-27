@@ -55,7 +55,7 @@ function showLimits(list) {
   chip.hidden = !parts.length;
 }
 
-export function createTerminalWorkspace({ onLayout, demo }) {
+export function createTerminalWorkspace({ onLayout, demo, onTab, onTabs }) {
   // The launcher passes the key after "#"; keep it for reloads and take it out of the address.
   const fromHash = new URLSearchParams(location.hash.slice(1)).get('key');
   if (fromHash) { sessionStorage.setItem('office-key', fromHash); history.replaceState(null, '', location.pathname + location.search); }
@@ -170,6 +170,7 @@ export function createTerminalWorkspace({ onLayout, demo }) {
     show();
     if (!renaming) $('tabs').replaceChildren(...list.map((t, i) => {
       const tab = el('div', `tab ${t.exited ? 'exited' : t.status}${t.id === active ? ' on' : ''}`);
+      if (colors[t.id]) { tab.classList.add('tinted'); tab.style.setProperty('--s', colors[t.id]); }
       const pick = el('button', 'pick');
       pick.setAttribute('aria-pressed', t.id === active);
       pick.title = `${i < 9 ? `Alt+${i + 1}, ` : ''}${L('adını değiştirmek için çift tıkla', 'double-click to rename')}`;
@@ -179,7 +180,7 @@ export function createTerminalWorkspace({ onLayout, demo }) {
         // counted here: the first click redraws the tabs, so the browser never reports a double click
         const twice = lastPick.id === t.id && performance.now() - lastPick.at < 400;
         lastPick = { id: t.id, at: performance.now() };
-        if (twice) rename(t, pick, name); else go(t.id);
+        if (twice) rename(t, pick, name); else selectTab(t.id);
       };
       const close = el('button', 'x', '×'); close.title = L('Oturumu kapat', 'Close session'); close.setAttribute('aria-label', L(`${t.name} oturumunu kapat`, `Close session ${t.name}`));
       close.onclick = () => {
@@ -206,11 +207,16 @@ export function createTerminalWorkspace({ onLayout, demo }) {
     $('b-pair').disabled = list.length < 2;
   }
 
+  let colors = {};
+  // a tab the user asked for, as opposed to one the office switched to by itself
+  const selectTab = id => { go(id); onTab?.(id, true); };
+
   function go(id) {
     if (pair && id === second) second = active;
     active = id;
     if (layout === 'office') setLayout('split'); else render();
     views.get(id)?.term.focus();
+    onTab?.(id, false);
   }
   function rename(t, pick, name) {
     renaming = true;
@@ -384,11 +390,12 @@ export function createTerminalWorkspace({ onLayout, demo }) {
     if (open.length) localStorage.setItem('office-last', JSON.stringify(open));
     if (emptied) home();
     render();
+    onTabs?.();
   }
 
   addEventListener('keydown', e => {
     const n = e.altKey && !e.ctrlKey && /^Digit([1-9])$/.exec(e.code)?.[1];
-    if (n && list[n - 1]) { e.preventDefault(); go(list[n - 1].id); }
+    if (n && list[n - 1]) { e.preventDefault(); selectTab(list[n - 1].id); }
   });
   $('b-help').onclick = () => $('help').showModal();
   $('help-close').onclick = () => $('help').close();
@@ -419,7 +426,7 @@ export function createTerminalWorkspace({ onLayout, demo }) {
     if (target.status === 'waiting') return { ok: false, why: L('Oturum senden yanıt bekliyor. Önce onu yanıtla.', 'The session is waiting for your answer. Answer it first.') };
     go(target.id);
     // invisible characters would travel as the user's own words, and "@path" would attach a file unseen
-    const plain = cleanPaste(text).replace(/[\n\u2028\u2029]/g, ' ').replace(/\p{Cf}/gu, '').replace(/@/g, '＠');
+    const plain = cleanPaste(text).replace(/[\n\u2028\u2029]/g, ' ').replace(/[\p{Cf}\u{E0100}-\u{E01EF}]/gu, '').replace(/@/g, '＠');
     view(target.id).term.paste(plain + (plain.endsWith(' ') ? '' : ' '));
     return { ok: true, name: target.name };
   }
@@ -439,7 +446,7 @@ export function createTerminalWorkspace({ onLayout, demo }) {
   // checked again after every pause: a question may have opened, or the user switched tabs
   const still = id => { const target = ready(); return target?.id === id && target; };
   $('b-mic').onclick = async () => {
-    if (demo) return fail(L('Bu demo: gerçek oturumda bu düğmeye basıp konuşursun, tekrar basınca gönderilir.', 'This is the demo: in a real session you press, talk, and press again to send.'));
+    if (demo) return fail(L('Bu demo: gerçek oturumda bu düğmeye basıp konuşursun, tekrar basınca gönderilir.', 'This is the demo: in a real session you press, talk, and press again to send.'), true);
     const target = ready();
     if (!target) return;
     try {
@@ -516,12 +523,12 @@ export function createTerminalWorkspace({ onLayout, demo }) {
     $('phone').showModal();
   }
   $('b-phone').onclick = () => {
-    if (demo) return fail(L('Bu demo: gerçek oturumda bu düğme oturumu telefonundan sürdürmeni sağlar.', 'This is the demo: in a real session this button lets you carry on from your phone.'));
+    if (demo) return fail(L('Bu demo: gerçek oturumda bu düğme oturumu telefonundan sürdürmeni sağlar.', 'This is the demo: in a real session this button lets you carry on from your phone.'), true);
     if (ready()) askPhone();
   };
   // Rewinding is Claude Code's own menu; the button only opens it, the user picks the point (Esc cancels)
   $('b-rewind').onclick = () => {
-    if (demo) return fail(L('Bu demo: gerçek oturumda bu düğme Claude Code’un geri alma menüsünü açar.', 'This is the demo: in a real session this button opens Claude Code’s rewind menu.'));
+    if (demo) return fail(L('Bu demo: gerçek oturumda bu düğme Claude Code’un geri alma menüsünü açar.', 'This is the demo: in a real session this button opens Claude Code’s rewind menu.'), true);
     if (!ready()) return;
     $('phone-title').textContent = L('Geri alma menüsü açılsın mı?', 'Open the rewind menu?');
     $('phone-text').textContent = L('Öndeki oturuma /rewind gönderilir. Claude Code açılan menüde dönmek istediğin noktayı sorar; Esc ile vazgeçersin. Komutla silinen ya da değiştirilen dosyalar geri gelmez. Terminaldeki giriş satırı boş olmalı.', 'This sends /rewind to the session in front. Claude Code asks in its menu which point to return to; Esc cancels. Files removed or changed by shell commands do not come back. Make sure the input line is empty.');
@@ -545,6 +552,13 @@ export function createTerminalWorkspace({ onLayout, demo }) {
   return {
     mirrored: state => phonePanel.changed(state),
     give,
+    project: () => { const t = list.find(x => x.id === active); return t?.projectId || t?.play || ''; },
+    say: text => fail(text, true),
+    tabs: () => list,
+    pick: id => { if (list.some(t => t.id === id)) selectTab(id); },
+    paint: next => { if (JSON.stringify(next) === JSON.stringify(colors)) return; colors = next; render(); },
+    session: () => { const t = list.find(x => x.id === active); return t ? { project: t.projectId, status: t.status, claude: t.claude, exited: t.exited } : null; },
+    show: id => { if (list.some(t => t.id === id)) go(id); },
     attend,
     update,
     key,

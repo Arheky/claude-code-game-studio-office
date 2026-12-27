@@ -1,6 +1,7 @@
 // One short line saying what a tool call is about. Never the command itself, file contents, a full path, a prompt,
 // a search pattern, a web query or a result: file names, and the short descriptions Claude writes for its own steps.
-// A line that looks as if it could carry a secret or personal data is dropped whole, not masked.
+// A line that looks as if it could carry a secret or personal data is dropped whole, not masked. Of a test run only
+// the number of passed and failed tests is kept, never the output.
 const base = p => String(p || '').split(/[\\/]/).filter(Boolean).pop() || '';
 const host = u => { try { return new URL(u).hostname; } catch { return ''; } };
 
@@ -43,4 +44,32 @@ export function detailOf(tool = '', input = {}) {
   if (tool === 'Skill') return scrub(i.skill);
   if (tool.startsWith('mcp__')) return scrub(tool.split('__').pop().replaceAll('_', ' '));
   return '';
+}
+
+// for the "what changed" card: the name of a file that was really edited
+export function fileOf(tool = '', input = {}) {
+  if (!/^(Edit|Write|NotebookEdit)$/.test(tool)) return undefined;
+  const name = base(input?.file_path || input?.notebook_path);
+  return (process.env.STUDIO_OFFICE_DETAIL !== '0' && scrub(name)) || '•••';
+}
+
+const TEST_RUN = /(?:^|[;&|(]\s*)(?:(?:npm|pnpm|yarn|bun)(?: run)? test(?![\w-])|node (?:\S+ )*?--test(?![\w-])|(?:npx )?(?:jest|vitest|playwright test)\b|(?:python3? -m )?(?:pytest|unittest)\b|go test\b|cargo test\b|dotnet test\b|flutter test\b|(?:\.[\\/])?gradlew?(?:\.bat)? \S*test)/im;
+const sum = (text, re) => [...text.matchAll(re)].reduce((n, m) => n + Number(m[1]), 0);
+
+// A test run and how it ended. Counts when the runner printed them; otherwise only whether the command failed.
+export function testsOf(tool = '', input = {}, response, failed = false) {
+  if (process.env.STUDIO_OFFICE_DETAIL === '0') return undefined;
+  // only the start of a very long command is searched: the pattern must never keep the hook busy
+  if (!/^(Bash|PowerShell)$/.test(tool) || !TEST_RUN.test(String(input?.command || '').slice(0, 4000))) return undefined;
+  const text = [response?.stdout, response?.stderr, typeof response === 'string' ? response : ''].join('\n').slice(-30000).replace(/\u001b\[[0-9;]*m/g, '');
+  // the summary lines of node, cargo and dotnet, then of jest, vitest and pytest
+  let lines = text.match(/^(?:#|ℹ) (?:pass|fail) \d+|test result: .*|(?:Passed|Failed)!\s+-\s+Failed:.*/gm);
+  lines ||= text.match(/^\s*Tests:?\s+\d.*|^=+ .*(?:passed|failed).* in [\d.]+.*/gm);
+  if (lines) {
+    const all = lines.join('\n');
+    const pass = sum(all, /(?:^(?:#|ℹ) pass |Passed:\s*)(\d+)/gm) + sum(all, /(\d+) passed/g);
+    const fail = sum(all, /(?:^(?:#|ℹ) fail |Failed:\s*)(\d+)/gm) + sum(all, /(\d+) failed/g);
+    if (pass || fail) return { pass, fail };
+  }
+  return { ok: failed ? false : null };
 }

@@ -12,3 +12,6 @@ The user's note: $ARGUMENTS
 3. Run: `node "$HOME/.claude/studyo-araclar/denetle.mjs" <folder> --steps studio/playtest/steps.json --en`
 4. Open **every** screenshot in `studio/playtest/` and look as a player would: first impression, readability, overflow, overlaps, anything that looks like a placeholder.
 5. Fix what you find and run again. Tell the user briefly what was tried, found and fixed. The tool does not measure fun, sound or touch feel; say that the user has to try those.
+
+## Findings
+Write every problem you find to `studio/TEST-FINDINGS.md` (format: `studyo-kit/ORTAK-KURALLAR.md`, "Test findings log"); the office lists them.

@@ -34,3 +34,16 @@ The main `CLAUDE.md` is not loaded for specialist agents; this file is the short
 
 ## Repository and release
 - Private game repositories are recommended; legal pages are published on the hosting the user chooses. Push is always asked.
+
+## Test findings log
+Append every problem you see while trying the game to `studio/TEST-FINDINGS.md`, so it is not lost when the conversation ends. Format:
+
+```
+## [ ] Short title
+- Did: which steps
+- Expected: what should happen
+- Saw: what happened
+- Before: findings/2026-01-02-short-name.png
+```
+
+Pictures go in `studio/findings/`, screens of **our own game** only (never a reference game). After a fix take the same screen again, add `- After: findings/...` and turn `[ ]` into `[x]`; postponed ones become `[-]`. Do not change the title.

@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { detailOf, todoOf } from './detail.mjs';
+import { detailOf, fileOf, testsOf, todoOf } from './detail.mjs';
 
 const DIR = process.env.STUDIO_OFFICE_DIR || path.join(os.homedir(), '.claude', 'studyo-ofisi');
 const FILE = path.join(DIR, 'events.jsonl');
@@ -31,6 +31,8 @@ try {
     detail: d.hook_event_name === 'PreToolUse' ? detailOf(d.tool_name, d.tool_input) || undefined : undefined,
     to: d.hook_event_name === 'PreToolUse' && /^(Agent|Task)$/.test(d.tool_name) ? String(d.tool_input?.subagent_type || '').slice(0, 40) || undefined : undefined,
     todo: d.hook_event_name === 'PostToolUse' ? todoOf(d.tool_name, d.tool_input, d.tool_response) : undefined,
+    file: d.hook_event_name === 'PostToolUse' ? fileOf(d.tool_name, d.tool_input) : undefined,
+    test: /^PostToolUse/.test(d.hook_event_name) ? testsOf(d.tool_name, d.tool_input, d.tool_response ?? d.error, d.hook_event_name === 'PostToolUseFailure') : undefined,
     note: d.notification_type,
     term: process.env.STUDIO_OFFICE_TERM,
     project: cwd ? path.basename(cwd) : undefined,

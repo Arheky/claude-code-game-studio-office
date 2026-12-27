@@ -49,7 +49,19 @@
 | 🧑‍💻 **Canlı ofis** | Her ajanın bir masası var; kod yazarken, dosya okurken, araştırırken ya da onay beklerken görürsün. |
 | ⌨️ **Gerçek terminal** | Her sekme `claude` çalıştıran bir PowerShell. Normal terminalde ne yapıyorsan burada da yaparsın; aynı anda birden çok proje yürütebilirsin. |
 | 🪪 **Ajan kartı** | Ajana tıkla: ne işe yarar, şu an ne yapıyor, son hareketleri. Hazır görevlerden birini terminale yazdır; göndermek senin elinde. |
-| 📋 **Proje panosu** | Oyunun hafızası tek bakışta: aşama yolculuğu ve kapılar, seni bekleyen kararlar, riskler, iş listesi, yayınlar, harcama. `P` tuşu, **Proje panosu** düğmesi ya da duvardaki pano ile açılır; düğmeleri ilgili komutu terminale yazar. |
+| 🎨 **Renkli oturumlar** | Tek stüdyo, her oturuma bir renk: hangi ajanın hangi iş için çalıştığı etikette, listede ve kartta görünür; bir renge tıklayınca ofis yalnız onu gösterir. |
+| ▶️ **Oyna** | Oyunu tek tıkla kendi sekmesinde başlatır. Komutu ilk seferde sen onaylarsın; projede değil ofisin klasöründe saklanır. |
+| 🖼️ **Albüm** | Oyundan pencere seçerek ya da telefondan görüntü sakla; yolculuğu sırayla gör. Görüntüler depoya girmez. |
+| ⏳ **Sınır uyarısı** | 5 saatlik sınır %85'i, 7 günlük %90'ı geçince bir kez haber verir. |
+| 🧾 **Ne değişti?** | İş bitince kısa bir rapor: düzenlenen dosyalar, son testin sonucu ve kimin çalıştığı. Yalnız dosya adı ve test sayısı kaydedilir; komutla değiştirilen dosyalar sayılmaz. |
+| ❔ **Bu ne?** | `?` tuşu ekrandaki her düğmeyi çerçeveler; üstüne gelince ne yaptığını söyler, hiçbir şey çalışmaz. |
+| 🧭 **İlk açılış turu** | Ofisi ilk kez açana her aracı kendi simgesiyle anlatır; `?` penceresinden yeniden izlenir. |
+| 📋 **Proje panosu** | Oyunun hafızası tek bakışta: aşama yolculuğu ve kapılar, seni bekleyen kararlar, riskler, iş listesi, yayınlar, harcama. `P` tuşu, **Pano** düğmesi ya da duvardaki pano ile açılır; düğmeleri ilgili komutu terminale yazar. |
+| 💡 **Fikir kutusu** | Stüdyo çalışırken aklına geleni yaz (`I` tuşu): projenin `studio/BACKLOG.md` dosyasına eklenir, çalışan oturum bölünmez. Hazır olunca **Konuş** ile oturuma taşırsın. |
+| 🧪 **Test bulguları** | Oturum oyunu denerken bulduklarını görüntüsüyle `studio/TEST-FINDINGS.md` dosyasına yazar; sen de ekleyebilirsin. Açık, düzeltildi, sonra diye izlenir; tek düğmeyle düzelttirilir (`T` tuşu). |
+| 📝 **İş sırası** | Fikir ya da bulguyu sıraya al; oturum boşa çıkınca ofis sıradakini önerir. Sen tıklamadan yazılmaz, hiçbir zaman kendiliğinden gönderilmez. |
+| ☕ **Sen yokken** | Bir süre uzak kalınca ne bitti, kim seni bekliyor, kaç açık bulgu var, tek kartta. |
+| 📊 **Kullanım geçmişi** | Panoda son 7 günün proje bazında süresi, oturum sayısı ve tahmini API karşılığı (abonelikte ayrıca ödenmez). |
 | ✅ **Canlı görev listesi** | Claude'un yapılacaklar listesi ofisin üstünde ve duvardaki panoda: biten, süren, sırada olan. |
 | 🎤 **Sesle yazma** | Mikrofon düğmesi Claude Code'un kendi `/voice` özelliğini kullanır (claude.ai girişi gerekir; ses yazıya çevrilmek için Anthropic'e gider). |
 | 📱 **Telefondan devam** | Telefon düğmesi Claude Code'un `/rc` (Remote Control) özelliğini açar; aynı oturumu telefonundaki Claude uygulamasından sürdürürsün. Bağlıyken düğme yeşildir ve bağlantıyı keser. |
@@ -57,12 +69,11 @@
 | ↩️ **Geri alma** | Claude Code'un `/rewind` menüsünü açar; koda ve konuşmaya seçtiğin noktadan dönersin (komutla değişen dosyalar geri gelmez). |
 | 🔔 **Sesli ve görsel uyarılar** | Bir oturum seni beklediğinde ya da işini bitirdiğinde bildirim ve kısa bir ses. 🔔 düğmesiyle sessize alınır. |
 | ✅ **Kapı kontrol listesi** | Bulunduğun aşamanın çıkış ölçütleri panoda: hangisi karşılandı, kanıtı ne, hangi teslim dosyası eksik. |
-| 👋 **İlk tur** | Henüz oyunu olmayan birine ofis beş adımda tanıtılır; `?` penceresinden yeniden açılır. |
 | 📊 **Kullanım çubukları** | Her sekmede bağlam doluluğu, üstte 5 saatlik ve 7 günlük kullanım sınırın. |
 | 🗂️ **Raporlar ve kararlar** | Kapı raporlarını ve karar kayıtlarını panodan okursun. |
 | 🎉 **Kapı kutlaması** | Bir aşama kapısı onaylandığında ofis kutlar. |
 | 🪧 **Senin tabelan** | Duvardaki neon yazıya tıkla, kendi stüdyonun adını yaz (en fazla 16 karakter). |
-| 🔒 **Yerelde çalışır** | Sunucu yalnız `127.0.0.1` üzerinde dinler ve her açılışta yeni bir anahtar üretir. Ofisin kendisi dışarıya veri göndermez. |
+| 🔒 **Yerelde çalışır** | Sunucu yalnız `127.0.0.1` üzerinde dinler ve her açılışta yeni bir anahtar üretir. Ofisin kendisi dışarıya veri göndermez; tek dış bağlantı, açarsan, günde bir kez yeni sürüm numarasına bakmaktır. |
 
 ### 🎮 Örnek oyun: Lantern Keeper
 
@@ -134,6 +145,18 @@ Kurulum betiği:
 
 > 💡 Yalnız stüdyoyu (ofis olmadan) kurmak için [`studyo/KURULUM.md`](studyo/KURULUM.md).
 
+### 🔄 Güncelleme
+
+Ofis kendiliğinden güncellenmez. İstersen yeni sürüm çıkınca haber verir: ilk açılışta bir kez sorar, varsayılan kapalıdır. Açıkken günde bir kez GitHub'dan yalnız sürüm numarasına bakar (GitHub IP adresini görür). Depoda **Watch → Custom → Releases** ile de bildirim alabilirsin. Güncellemeden önce ofisi kapat.
+
+| Nasıl kurduysan | Güncellemek için |
+|---|---|
+| Claude Code eklentisiyle | `/plugin` → **Installed** → eklentiyi seç → **Update now**, sonra `/reload-plugins` ve yeniden `/game-studio-office:setup` |
+| `git clone` ile | proje klasöründe `git pull`, sonra `kur.ps1` (macOS / Linux: `bash kur.sh`) |
+| ZIP ile | yeni ZIP'i aç ve içindeki kurulum betiğini çalıştır |
+
+Kişisel ayar ve tercihlerin korunur, oyun projelerine dokunulmaz. Aynı adlı ajan ve komutların üzerine yazılır; eskileri `~/.claude/backups/` altında kalır.
+
 ### 🕹️ Kullanım
 
 1. Masaüstündeki **Stüdyo Ofisi** kısayolunu aç.
@@ -145,7 +168,7 @@ Kurulum betiği:
 
 ### 🔐 Gizlilik
 
-Kancalar, ofisi canlandırmak için `~/.claude/studyo-ofisi/` altında yerel bir kayıt tutar: olay, ajan türü, araç adı, proje klasörünün adı ve adım başına kısa bir satır (dosya adı ya da adım açıklaması). Komutlar, arama metinleri, isteklerin ve yanıtlar kaydedilmez. Kapatmak için `STUDIO_OFFICE_DETAIL=0`. Ayrıntı: [`docs/threat-model.md`](docs/threat-model.md).
+Kancalar, ofisi canlandırmak için `~/.claude/studyo-ofisi/` altında yerel bir kayıt tutar: olay, ajan türü, araç adı, proje klasörünün adı ve adım başına kısa bir satır (dosya adı ya da adım açıklaması). Test koşularından yalnız geçen ve kalan sayısı tutulur, çıktı tutulmaz. Komutlar, arama metinleri, isteklerin ve yanıtlar kaydedilmez. Kapatmak için `STUDIO_OFFICE_DETAIL=0`. Ayrıca kullanım geçmişi (proje bazında süre, tahmini maliyet ve satır sayısı, 90 gün), “Sen yokken” günlüğü, albüm görüntüleri ve oyun başlatma komutları aynı klasörde durur; fikir ve bulgular projenin kendi `studio/` klasörüne yazılır. Ayrıntı: [`docs/threat-model.md`](docs/threat-model.md).
 
 ### ℹ️ Bilmen gerekenler
 
@@ -187,7 +210,19 @@ One project made of two parts:
 | 🧑‍💻 **Living office** | Every agent has a desk; watch them write code, read files, research or wait for you. |
 | ⌨️ **Real terminals** | Each tab is a PowerShell running `claude`. Everything you do in a normal terminal works here, with several projects side by side. |
 | 🪪 **Agent cards** | Click an agent to see what it is for, what it is doing and its recent steps. Have a ready-made task typed into the terminal; sending it is up to you. |
-| 📋 **Project board** | The game's memory at a glance: stage journey and gates, decisions waiting for you, risks, backlog, releases, spending. Opens with `P`, the **Project board** button or the board on the wall; its buttons type the matching command into the terminal. |
+| 🎨 **Colour-coded sessions** | One studio, a colour per session: tags, list and card show which job each specialist is on; click a colour to see only that one. |
+| ▶️ **Play** | Starts the game in its own tab with one click. You confirm the command the first time; it is kept in the office’s folder, not in the project. |
+| 🖼️ **Album** | Keep pictures of the game, from a window you pick or from the phone, and see its journey in order. They never enter the repository. |
+| ⏳ **Limit warning** | A single word when the 5-hour limit passes 85% or the 7-day one 90%. |
+| 🧾 **What changed?** | After a job, a short report: edited files, the result of the last test run and who worked. Only file names and test counts are stored; files changed by commands are not counted. |
+| ❔ **What is this?** | The `?` key outlines every button on screen; point at one to learn what it does, nothing runs. |
+| 🧭 **First-run tour** | Names every tool, with its icon, to whoever opens the office for the first time; replay it from the `?` window. |
+| 📋 **Project board** | The game's memory at a glance: stage journey and gates, decisions waiting for you, risks, backlog, releases, spending. Opens with `P`, the **Board** button or the board on the wall; its buttons type the matching command into the terminal. |
+| 💡 **Idea box** | Note what occurs to you while the studio works (key `I`): it is appended to the project's `studio/BACKLOG.md` without interrupting the running session. Press **Discuss** to bring it into a session when you are ready. |
+| 🧪 **Test findings** | While trying the game a session writes what it finds, with pictures, to `studio/TEST-FINDINGS.md`; you can add your own. Tracked as open, fixed or later, and fixed with one button (key `T`). |
+| 📝 **Work queue** | Queue an idea or a finding; when the session is free the office offers the next one. Nothing is typed without your click, and nothing is ever sent by itself. |
+| ☕ **While you were away** | After a while away: what finished, who is waiting for you, how many findings are open. |
+| 📊 **Usage history** | On the board, the last 7 days per project: time, sessions and an API-price estimate (nothing extra is paid on a subscription). |
 | ✅ **Live task list** | Claude's to-do list over the office and on the wall board: done, in progress, next. |
 | 🎤 **Voice typing** | The microphone button uses Claude Code's own `/voice` (needs a claude.ai sign-in; audio goes to Anthropic to be transcribed). |
 | 📱 **Continue on your phone** | The phone button starts Claude Code's `/rc` (Remote Control); carry on with the same session in the Claude app. While connected the button is green and disconnects. |
@@ -195,12 +230,11 @@ One project made of two parts:
 | ↩️ **Rewind** | Opens Claude Code's `/rewind` menu; return code and conversation to a point you pick (files changed by shell commands do not come back). |
 | 🔔 **Sound and visual alerts** | A notification and a short chime when a session needs you or has finished. Mute with the 🔔 button. |
 | ✅ **Gate checklist** | The exit criteria of your current stage on the board: what is met, the evidence, which deliverable is missing. |
-| 👋 **First tour** | Someone with no game yet is shown around in five steps; reopen it from the `?` window. |
 | 📊 **Usage meters** | Context fill on every tab, your 5-hour and 7-day limits at the top. |
 | 🗂️ **Reports and decisions** | Read gate reports and decision records from the board. |
 | 🎉 **Gate celebration** | The office celebrates when a stage gate is approved. |
 | 🪧 **Your own sign** | Click the neon sign on the wall and write your studio's name (up to 16 characters). |
-| 🔒 **Runs locally** | The server listens on `127.0.0.1` only and creates a new key at every start. The office itself sends no data out. |
+| 🔒 **Runs locally** | The server listens on `127.0.0.1` only and creates a new key at every start. The office itself sends no data out; its one outside connection, if you turn it on, is a daily look at the latest version number. |
 
 ### 🎮 Sample game: Lantern Keeper
 
@@ -272,6 +306,18 @@ The installer:
 
 > 💡 To install the studio only (without the office), see [`studyo/en/INSTALL.md`](studyo/en/INSTALL.md).
 
+### 🔄 Updating
+
+The office does not update itself. It can tell you when a new version is out: it asks once, and it is off unless you say yes. When on, it looks up only the version number on GitHub once a day (GitHub sees your IP address). You can also choose **Watch → Custom → Releases** on the repository. Close the office before updating.
+
+| How you installed it | To update |
+|---|---|
+| As a Claude Code plugin | `/plugin` → **Installed** → pick the plugin → **Update now**, then `/reload-plugins` and run `/game-studio-office:setup` again |
+| With `git clone` | `git pull` in the project folder, then `kur.ps1` (macOS / Linux: `bash kur.sh`) |
+| From a ZIP | unpack the new ZIP and run its installer |
+
+Your own settings and preferences are kept and game projects are not touched. Agents and commands with the same name are overwritten; the old ones stay in `~/.claude/backups/`.
+
 ### 🕹️ Usage
 
 1. Open the **Studio Office** desktop shortcut.
@@ -283,7 +329,7 @@ The installer:
 
 ### 🔐 Privacy
 
-To animate the office, the hooks keep a local log under `~/.claude/studyo-ofisi/`: event, agent type, tool name, project folder name and one short line per step (file name or step description). Commands, search text, your prompts and the answers are not stored. Turn the line off with `STUDIO_OFFICE_DETAIL=0`. See [`docs/threat-model.md`](docs/threat-model.md).
+To animate the office, the hooks keep a local log under `~/.claude/studyo-ofisi/`: event, agent type, tool name, project folder name and one short line per step (file name or step description). Of a test run only the number of passed and failed tests is kept, never the output. Commands, search text, your prompts and the answers are not stored. Turn the line off with `STUDIO_OFFICE_DETAIL=0`. The usage history (time, estimated cost and line counts per project, 90 days), the “while you were away” journal, album pictures and start commands stay in the same folder; ideas and findings are written to the project’s own `studio/` folder. See [`docs/threat-model.md`](docs/threat-model.md).
 
 ### ℹ️ Good to know
 
