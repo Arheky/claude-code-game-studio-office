@@ -53,6 +53,7 @@
 | ✅ **Canlı görev listesi** | Claude'un yapılacaklar listesi ofisin üstünde ve duvardaki panoda: biten, süren, sırada olan. |
 | 🎤 **Sesle yazma** | Mikrofon düğmesi Claude Code'un kendi `/voice` özelliğini kullanır (claude.ai girişi gerekir; ses yazıya çevrilmek için Anthropic'e gider). |
 | 📱 **Telefondan devam** | Telefon düğmesi Claude Code'un `/rc` (Remote Control) özelliğini açar; aynı oturumu telefonundaki Claude uygulamasından sürdürürsün. Bağlıyken düğme yeşildir ve bağlantıyı keser. |
+| 🖥️ **Android telefon paneli** | USB ile bağlı telefon: ekranı yansıt (izle ya da kontrol et), ekran görüntüsünü oturuma ekle (“şunu düzelt”), oynanışı kaydet, iki görüntüyü önce/sonra karşılaştır, pil ve sıcaklığı gör. `adb` gerekir; yansıtma ve kayıt için ücretsiz [scrcpy](https://github.com/Genymobile/scrcpy) (projeyle gelmez). |
 | ↩️ **Geri alma** | Claude Code'un `/rewind` menüsünü açar; koda ve konuşmaya seçtiğin noktadan dönersin (komutla değişen dosyalar geri gelmez). |
 | 🔔 **Sesli ve görsel uyarılar** | Bir oturum seni beklediğinde ya da işini bitirdiğinde bildirim ve kısa bir ses. 🔔 düğmesiyle sessize alınır. |
 | ✅ **Kapı kontrol listesi** | Bulunduğun aşamanın çıkış ölçütleri panoda: hangisi karşılandı, kanıtı ne, hangi teslim dosyası eksik. |
@@ -190,6 +191,7 @@ One project made of two parts:
 | ✅ **Live task list** | Claude's to-do list over the office and on the wall board: done, in progress, next. |
 | 🎤 **Voice typing** | The microphone button uses Claude Code's own `/voice` (needs a claude.ai sign-in; audio goes to Anthropic to be transcribed). |
 | 📱 **Continue on your phone** | The phone button starts Claude Code's `/rc` (Remote Control); carry on with the same session in the Claude app. While connected the button is green and disconnects. |
+| 🖥️ **Android phone panel** | For the phone on USB: mirror it (watch or control), add a screenshot to the session ("fix this"), record gameplay, compare two pictures before/after, see battery and temperature. Needs `adb`; mirroring and recording need the free [scrcpy](https://github.com/Genymobile/scrcpy) (not bundled). |
 | ↩️ **Rewind** | Opens Claude Code's `/rewind` menu; return code and conversation to a point you pick (files changed by shell commands do not come back). |
 | 🔔 **Sound and visual alerts** | A notification and a short chime when a session needs you or has finished. Mute with the 🔔 button. |
 | ✅ **Gate checklist** | The exit criteria of your current stage on the board: what is met, the evidence, which deliverable is missing. |

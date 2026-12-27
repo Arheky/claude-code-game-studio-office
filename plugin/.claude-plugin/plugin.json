@@ -1,6 +1,6 @@
 {
   "name": "game-studio-office",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Installer for Claude Code Game Studio Office: an AI game studio inside a 3D office. Unofficial community project.",
   "author": { "name": "Arheky" },
   "homepage": "https://github.com/Arheky/claude-code-game-studio-office",

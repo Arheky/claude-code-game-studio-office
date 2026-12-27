@@ -428,15 +428,22 @@ body[data-layout="terminal"] #todos { display: none; }
 /* name tags answer a click, like the desk under them */
 .tag div { pointer-events: auto; cursor: pointer; }
 /* voice typing and phone, in the top corner of the terminal: Claude Code writes its status at the bottom */
-#b-mic, #b-phone, #b-rewind { position: absolute; right: 18px; top: 62px; z-index: 4; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid #f5b54480; background: #171c38ee; color: #f5b544; box-shadow: 0 8px 22px #0009; cursor: pointer; }
-#b-phone { top: 112px; }
-#b-rewind { top: 162px; }
+#b-mirror { top: 62px; }
+#b-mic { top: 112px; }
+#b-phone { top: 162px; }
+#b-rewind { top: 212px; }
+#b-mic, #b-phone, #b-rewind, #b-mirror { position: absolute; right: 18px; z-index: 4; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid #f5b54480; background: #171c38ee; color: #f5b544; box-shadow: 0 8px 22px #0009; cursor: pointer; }
+#b-mirror[hidden] { display: none; }
+#b-mirror:hover, #b-mirror:focus-visible { background: #f5b544; color: #1d1500; }
+#b-mirror[aria-pressed=true] { background: #34d399; border-color: #34d399; color: #04231a; }
+#b-mirror.recording { background: #ff7a7a; border-color: #ff7a7a; color: #2a0505; }
+#mirror code { user-select: all; color: var(--text); }
 #b-mic[hidden], #b-phone[hidden], #b-rewind[hidden] { display: none; }
 #b-mic:hover, #b-mic:focus-visible, #b-phone:hover, #b-phone:focus-visible, #b-rewind:hover, #b-rewind:focus-visible { background: #f5b544; color: #1d1500; }
-#voice, #phone { width: min(420px, calc(100vw - 32px)); margin: auto; padding: 20px 22px; border: 1px solid #ffffff1f; border-radius: 16px; background: #141933; color: var(--text); }
-#voice::backdrop, #phone::backdrop { background: #05071299; }
-#voice h2, #phone h2 { font-size: 17px; margin-bottom: 8px; }
-#voice p, #phone p { color: var(--dim); line-height: 1.5; margin-bottom: 10px; }
+#voice, #phone, #mirror { width: min(420px, calc(100vw - 32px)); margin: auto; padding: 20px 22px; border: 1px solid #ffffff1f; border-radius: 16px; background: #141933; color: var(--text); }
+#voice::backdrop, #phone::backdrop, #mirror::backdrop { background: #05071299; }
+#voice h2, #phone h2, #mirror h2 { font-size: 17px; margin-bottom: 8px; }
+#voice p, #phone p, #mirror p { color: var(--dim); line-height: 1.5; margin-bottom: 10px; }
 #voice-lang { color: var(--wait) !important; }
 .voice-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .voice-actions button { padding: 8px 18px; border-radius: 10px; border: 1px solid #ffffff1f; background: none; color: var(--text); font: inherit; cursor: pointer; }
@@ -446,3 +453,26 @@ body[data-layout="terminal"] #todos { display: none; }
 #b-phone.on { background: #34d399; border-color: #34d399; color: #04231a; }
 #b-phone.on:hover, #b-phone.on:focus-visible { background: #ff7a7a; border-color: #ff7a7a; color: #2a0505; }
 #term-error.info { background: #123528; color: #9ff0cd; }
+
+/* the phone panel */
+#device { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); margin: auto; padding: 18px 22px; border: 1px solid #ffffff1f; border-radius: 16px; background: #141933; color: var(--text); overflow: auto; }
+#device::backdrop { background: #05071299; }
+.device-head { display: flex; justify-content: space-between; align-items: center; }
+#device h2 { font-size: 17px; }
+#device h3 { font-size: 13px; color: var(--dim); margin: 14px 0 8px; }
+#device button { padding: 8px 14px; border-radius: 10px; border: 1px solid #ffffff1f; background: none; color: var(--text); font: inherit; cursor: pointer; }
+#device button:hover, #device button:focus-visible { border-color: #f5b544; }
+#device button:disabled { opacity: .45; cursor: default; }
+#device button[aria-pressed=true] { background: #34d399; border-color: #34d399; color: #04231a; }
+#device-record.on { background: #ff7a7a; border-color: #ff7a7a; color: #2a0505; }
+#device-status { margin: 8px 0 12px; }
+.device-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.device-hint { color: var(--dim); font-size: 12px; line-height: 1.5; margin-top: 10px; }
+#device figure, #device-compare { margin: 12px 0 8px; }
+#device-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#device-compare[hidden], #device-add[hidden] { display: none; }
+#device img { display: block; max-width: 100%; max-height: 46vh; margin: 0 auto; border-radius: 8px; }
+#device figcaption { text-align: center; color: var(--dim); font-size: 12px; margin-top: 4px; }
+#device-add { background: #f5b544 !important; border-color: #f5b544 !important; color: #1d1500 !important; font-weight: 700; }
+#device-files { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; }
+#device-files button { font-size: 12px; font-variant-numeric: tabular-nums; }

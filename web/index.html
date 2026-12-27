@@ -43,6 +43,7 @@
   <button type="button" id="b-mic" hidden aria-label="Sesle yaz" data-en-aria-label="Voice typing" title="Sesle yaz" data-en-title="Voice typing"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <button type="button" id="b-phone" hidden aria-label="Telefondan devam et" data-en-aria-label="Continue on your phone" title="Telefondan devam et" data-en-title="Continue on your phone"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg></button>
   <button type="button" id="b-rewind" hidden aria-label="Geri al" data-en-aria-label="Rewind" title="Geri al" data-en-title="Rewind"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v5h5"/><path d="M4.5 10a8 8 0 1 1 .5 6"/></svg></button>
+  <button type="button" id="b-mirror" aria-pressed="false" aria-label="Android telefon" data-en-aria-label="Android phone" title="Android telefon" data-en-title="Android phone"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 4h14a1.5 1.5 0 0 1 1.5 1.5V8M6 20h5"/><rect x="14" y="11" width="7.5" height="10.5" rx="1.5"/></svg></button>
   <form id="search" role="search" hidden><input id="query" placeholder="Ekranda ara" data-en-placeholder="Search the screen" aria-label="Ekranda ara" data-en-aria-label="Search the screen" autocomplete="off"><button type="submit" data-en="Search up">Yukarı ara</button><button type="button" id="search-close" data-en="Close">Kapat</button></form>
   <div id="screens">
     <div id="empty"><div class="home"><img src="icon.svg" alt=""><h1 data-en="What are we working on today?">Bugün ne üzerinde çalışıyoruz?</h1><p data-en="Click a project and Claude Code opens here.">Bir projeye tıkla, Claude Code burada açılsın.</p><button class="primary" id="restore" hidden></button><div id="home-projects" class="cards"></div><button class="ghost" data-new data-en="New game or an earlier conversation">Yeni oyun ya da eski konuşma</button></div></div>
@@ -58,6 +59,28 @@
   <h2 id="phone-title" data-en="Continue on your phone?">Telefondan devam edilsin mi?</h2>
   <p id="phone-text"></p>
   <div class="voice-actions"><button type="button" id="phone-no" data-en="Cancel">Vazgeç</button><button type="button" id="phone-yes" data-en="Connect">Bağlan</button></div>
+</dialog>
+<dialog id="mirror" aria-labelledby="mirror-title">
+  <h2 id="mirror-title" data-en="scrcpy is needed">scrcpy gerekiyor</h2>
+  <p data-en="The phone is shown with scrcpy, a free open-source program that is not part of the office. Version 2.0 or newer. Install it, then open the office again. On the phone, USB debugging must be on.">Telefon ekranı, ofisin parçası olmayan ücretsiz ve açık kaynaklı scrcpy programıyla gösterilir. Sürüm 2.0 ya da üstü olmalı. Kur, sonra ofisi yeniden aç. Telefonda USB hata ayıklama açık olmalı.</p>
+  <p><code id="mirror-install"></code></p>
+  <div class="voice-actions"><button type="button" id="mirror-close" data-en="Close">Kapat</button></div>
+</dialog>
+<dialog id="device" aria-labelledby="device-title">
+  <div class="device-head"><h2 id="device-title" data-en="Android phone">Android telefon</h2><button type="button" id="device-close" aria-label="Kapat" data-en-aria-label="Close">×</button></div>
+  <p id="device-status" aria-live="polite"></p>
+  <div class="device-actions">
+    <button type="button" id="device-view" data-en="Watch">Yansıt: izle</button>
+    <button type="button" id="device-control" data-en="Control">Yansıt: kontrol et</button>
+    <button type="button" id="device-shot" data-en="Screenshot">Ekran görüntüsü</button>
+    <button type="button" id="device-record" data-en="Record">Kayıt başlat</button>
+  </div>
+  <p class="device-hint" data-en="Control drives the phone with your mouse and keyboard: it collides with a session that is playing, and a click can buy things. Screenshots and recordings stay on this computer until you add one to a session.">Kontrol, telefonu farenle ve klavyenle yönetir: oynayan bir oturumla çakışır ve tıklama satın alma yapabilir. Görüntüler ve kayıtlar, sen oturuma eklemedikçe bu bilgisayarda kalır.</p>
+  <figure id="device-preview" hidden><img alt=""><figcaption></figcaption></figure>
+  <div id="device-compare" hidden></div>
+  <button type="button" id="device-add" hidden></button>
+  <h3 id="device-gallery-title" data-en="Captures (pick two pictures to compare)">Kayıtlar (karşılaştırmak için iki görüntü seç)</h3>
+  <ul id="device-files"></ul>
 </dialog>
 <dialog id="voice" aria-labelledby="voice-title">
   <h2 id="voice-title" data-en="Turn voice typing on?">Sesle yazma açılsın mı?</h2>

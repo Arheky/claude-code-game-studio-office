@@ -1,6 +1,7 @@
 // The terminal workspace: tabs, side by side view, new session dialog and the Claude Code screens themselves.
 import { L, LOCALE } from './i18n.js';
 import { connected, panelStep } from './remote.js';
+import { createPhone } from './phone.js';
 import { Terminal } from '../xterm/xterm.mjs';
 import { FitAddon } from '../xterm/addon-fit.mjs';
 import { WebglAddon } from '../xterm/addon-webgl.mjs';
@@ -535,7 +536,14 @@ export function createTerminalWorkspace({ onLayout, demo }) {
     if ($('phone-yes').dataset.action === 'rewind') return command('/rewind', L('Menü terminalde: noktayı ok tuşlarıyla seç, Esc ile vazgeç.', 'The menu is in the terminal: pick a point with the arrow keys, Esc cancels.'));
     command('/rc', L('Komut gönderildi. Claude Code onay sorarsa terminalde yanıtla; telefonda Claude uygulamasında Code bölümünden aç.', 'Command sent. If Claude Code asks, answer in the terminal; on the phone open it under Code in the Claude app.'));
   };
+  const phonePanel = createPhone({
+    demo, api, key, fail,
+    // typed into the session in front, not sent: the user writes what to do with it
+    paste: text => { const view = views.get(active); if (!view) return fail(L('Önce bir oturum aç.', 'Open a session first.')); go(active); view.term.paste(text); },
+  });
+
   return {
+    mirrored: state => phonePanel.changed(state),
     give,
     attend,
     update,

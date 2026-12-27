@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { createState, apply, snapshot, trackTerm } from './state.mjs';
 import { createTerminals, describeProjects } from './term.mjs';
 import { readBoard, readRecord } from './board.mjs';
+import { createMirror } from './mirror.mjs';
+import { createPhone } from './phone.mjs';
 
 const PORT = Number(process.env.STUDIO_OFFICE_PORT || 4517);
 const DIR = process.env.STUDIO_OFFICE_DIR || path.join(os.homedir(), '.claude', 'studyo-ofisi');
@@ -83,6 +85,10 @@ const terminals = createTerminals({
   onChange: () => broadcast(termList()),
 });
 
+const mirrorEvent = () => `event: mirror\ndata: ${JSON.stringify({ open: mirror.open, recording: phone.recording })}\n\n`;
+const mirror = createMirror({ titles: { view: L('Telefon (yalnız izleme)', 'Phone (view only)'), control: L('Telefon (kontrol)', 'Phone (control)') }, onChange: () => broadcast(mirrorEvent()), own: () => phone.pids });
+const phone = createPhone({ dir: path.join(DIR, 'captures'), title: L('Kayıt sürüyor (kapatınca biter)', 'Recording (close to stop)'), onChange: () => broadcast(mirrorEvent()) });
+
 let beat = 0;
 readNew();
 setInterval(() => {
@@ -113,6 +119,10 @@ const ACTIONS = {
   '/api/term/close': b => terminals.close(b.id),
   '/api/term/rename': b => terminals.rename(b.id, b.name),
   '/api/drop': b => ({ path: saveDrop(b.name, b.data) }),
+  '/api/mirror': b => mirror.toggle(b.control),
+  '/api/phone/shot': () => phone.shot(),
+  '/api/phone/record': b => phone.record(b.on === true),
+  '/api/phone/path': b => ({ path: phone.fileOf(b.name) }),
 };
 
 // A browser never reveals where a dropped file came from, so a copy is kept and its path typed.
@@ -135,7 +145,7 @@ async function post(req, res, url) {
   if (!allowed(req)) return json(res, 403, { error: L('Ofisi masaüstündeki kısayoldan aç.', 'Open the office from the desktop shortcut.') });
   const action = ACTIONS[url.pathname];
   if (!action) return json(res, 404, { error: 'unknown' });
-  try { return json(res, 200, action(await readBody(req, url.pathname === '/api/drop' ? 30_000_000 : undefined)) ?? {}); }
+  try { return json(res, 200, await action(await readBody(req, url.pathname === '/api/drop' ? 30_000_000 : undefined)) ?? {}); }
   catch (e) { return json(res, 400, { error: e.message }); }
 }
 
@@ -163,6 +173,7 @@ function route(req, res) {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
     res.write(office());
     res.write(termList());
+    res.write(mirrorEvent());
     clients.add(res);
     req.on('close', () => clients.delete(res));
     return;
@@ -175,6 +186,19 @@ function route(req, res) {
     if (!allowed(req)) return json(res, 403, { error: 'key' });
     const q = url.searchParams, record = readRecord(ROOT, q.get('project'), q.get('kind'), q.get('name'));
     return record ? json(res, 200, record) : json(res, 404, { error: 'unknown' });
+  }
+  if (url.pathname === '/api/phone') {
+    if (!allowed(req)) return json(res, 403, { error: 'key' });
+    phone.status().then(s => json(res, 200, { ...s, mirror: mirror.open })).catch(() => json(res, 500, { error: 'phone' }));
+    return;
+  }
+  if (url.pathname === '/api/phone/file') {
+    if (!allowed(req)) return json(res, 403, { error: 'key' });
+    const file = phone.fileOf(url.searchParams.get('name'));
+    if (!file) return json(res, 404, { error: 'unknown' });
+    res.writeHead(200, { 'Content-Type': file.endsWith('.png') ? 'image/png' : 'video/mp4', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
+    return;
   }
   if (url.pathname === '/api/term/stream') {
     if (!allowed(req)) return json(res, 403, { error: 'key' });
@@ -204,4 +228,4 @@ function send(res, file) {
   });
 }
 
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { terminals.closeAll(); setTimeout(() => process.exit(0), 300); });
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { mirror.close(); phone.close(); terminals.closeAll(); setTimeout(() => process.exit(0), 300); });

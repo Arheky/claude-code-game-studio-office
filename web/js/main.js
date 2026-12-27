@@ -229,6 +229,7 @@ if (params.has('demo')) {
   const source = new EventSource(`events?key=${workspace.key()}`);
   source.onopen = () => ui.link(true);
   source.addEventListener('terms', e => workspace.update(JSON.parse(e.data)));
+  source.addEventListener('mirror', e => workspace.mirrored(JSON.parse(e.data)));
   source.onerror = () => ui.link(false);
   source.onmessage = e => onState(JSON.parse(e.data));
 }
